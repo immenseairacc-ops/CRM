@@ -69,10 +69,10 @@ export const getDefaultQuotationState = (): QuotationState => ({
       date: ""
     },
     manager: {
-      name: "Rushikesh Limje",
+      name: "Wasim Hashmi",
       designation: "Sales & Marketing Manager",
       mobile: "+91 9768566466",
-      email: "parvej@immenseair.in"
+      email: "sales@immenseair.in"
     },
     products: [{
       key: "cpaas",

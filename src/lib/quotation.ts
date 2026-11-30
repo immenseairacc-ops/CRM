@@ -133,7 +133,7 @@ export const defaultQuotation = (): Quotation => ({
     footerTheme: "navy",
   },
   manager: {
-    name: "Rushikesh Limje",
+    name: "Wasim Hashmi",
     designation: "Sales & Marketing Manager",
     mobile: "+91 9768566466",
     email: "sales@immenseair.in",

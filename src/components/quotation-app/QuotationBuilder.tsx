@@ -2,14 +2,23 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import {
   ArrowLeft,
   ArrowRight,
+  Calendar,
   Check,
   CheckCircle2,
+  Copy,
   Download,
   ExternalLink,
+  FileText,
+  History,
   Loader2,
+  Plus,
   Printer,
+  RotateCcw,
+  Search,
   Sliders,
   Sparkles,
+  Trash2,
+  X,
   Zap,
 } from "lucide-react";
 import { QuotationDocument } from "./QuotationDocument";
@@ -182,9 +191,43 @@ const WIZARD_STEPS = [
   { num: 1, title: "Client Details", desc: "Company & Person" },
   { num: 2, title: "Channels", desc: "Select Services" },
   { num: 3, title: "Pricing & Count", desc: "Volume & Rates" },
-  { num: 4, title: "Account Manager", desc: "Rushikesh Limje" },
+  { num: 4, title: "Account Manager", desc: "Wasim Hashmi" },
   { num: 5, title: "Quotation Preview", desc: "Ready to Download" },
 ];
+
+export interface QuotationLogEntry {
+  id: string;
+  proposalNumber: string;
+  companyName: string;
+  clientName: string;
+  date: string;
+  timestamp: number;
+  channelsCount: number;
+  channels: Array<{ key: string; name: string; badge: string }>;
+  grandTotal: number;
+  pagesCount: number;
+  managerName: string;
+  data: Quotation;
+}
+
+const QUOTATION_STORAGE_KEY = "immense_quotation_logs";
+
+function getNextProposalNumber(logs: QuotationLogEntry[]): string {
+  const currentYear = new Date().getFullYear();
+  const yearPattern = new RegExp(`ISS[/-]${currentYear}[/-](\\d+)`, "i");
+  let maxSeq = 0;
+  for (const log of logs) {
+    const num = log.proposalNumber || log.data?.client?.proposalNumber || "";
+    const match = num.match(yearPattern);
+    if (match && match[1]) {
+      const val = parseInt(match[1], 10);
+      if (!isNaN(val) && val > maxSeq) {
+        maxSeq = val;
+      }
+    }
+  }
+  return `ISS/${currentYear}/${String(maxSeq + 1).padStart(3, "0")}`;
+}
 
 type ZoomMode = number | "fit-width" | "fit-page";
 
@@ -200,6 +243,10 @@ export function QuotationBuilder() {
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [mobileTab, setMobileTab] = useState<"editor" | "preview">("editor");
   const [showManagerEdit, setShowManagerEdit] = useState(false);
+  const [logs, setLogs] = useState<QuotationLogEntry[]>([]);
+  const [showLogsModal, setShowLogsModal] = useState(false);
+  const [searchLogQuery, setSearchLogQuery] = useState("");
+  const [copyNotice, setCopyNotice] = useState<string | null>(null);
 
   const scrollerRef = useRef<HTMLDivElement>(null);
   const editorRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -315,12 +362,41 @@ export function QuotationBuilder() {
     }
   };
 
+  // Initialize quotation logs from localStorage and auto-assign next proposal number
   useEffect(() => {
-    setData((d) =>
-      d.client.date
-        ? d
-        : { ...d, client: { ...d.client, date: new Date().toLocaleDateString("en-GB") } },
-    );
+    if (typeof window !== "undefined") {
+      try {
+        const stored = localStorage.getItem(QUOTATION_STORAGE_KEY);
+        let loadedLogs: QuotationLogEntry[] = [];
+        if (stored) {
+          loadedLogs = JSON.parse(stored);
+          setLogs(loadedLogs);
+        }
+        const nextNo = getNextProposalNumber(loadedLogs);
+        setData((d) => {
+          const currentNo = d.client?.proposalNumber;
+          const isDefaultOrEmpty =
+            !currentNo || currentNo === "ISS/2026/001" || currentNo.trim() === "";
+          return {
+            ...d,
+            client: {
+              ...d.client,
+              proposalNumber: isDefaultOrEmpty ? nextNo : currentNo,
+              date: d.client.date || new Date().toLocaleDateString("en-GB"),
+            },
+            manager: {
+              ...d.manager,
+              name: d.manager.name || "Wasim Hashmi",
+              designation: d.manager.designation || "Sales & Marketing Manager",
+              mobile: d.manager.mobile || "+91 9768566466",
+              email: d.manager.email || "sales@immenseair.in",
+            },
+          };
+        });
+      } catch (e) {
+        console.warn("Failed reading quotation logs:", e);
+      }
+    }
   }, []);
 
   /* ------------------------------- zoom ------------------------------- */
@@ -444,6 +520,151 @@ export function QuotationBuilder() {
     }
   }, [fontPreset]);
 
+  // Save current proposal snapshot into quotation logs
+  const saveQuotationToLogs = useCallback(
+    (quoteData?: Quotation) => {
+      const activeData = quoteData || data;
+      const propNo = activeData.client.proposalNumber || getNextProposalNumber(logs);
+      const selectedChans = activeData.products
+        .filter((p) => p.enabled)
+        .map((p) => ({
+          key: p.key,
+          name: PRODUCT_LABELS[p.key] || p.key,
+          badge: (p as any).titleBadge || p.key.slice(0, 3).toUpperCase(),
+        }));
+
+      const entry: QuotationLogEntry = {
+        id: `quote_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        proposalNumber: propNo,
+        companyName: activeData.client.companyName || "Valued Client",
+        clientName: activeData.client.clientName || "Contact Person",
+        date: activeData.client.date || new Date().toLocaleDateString("en-GB"),
+        timestamp: Date.now(),
+        channelsCount: selectedChans.length,
+        channels: selectedChans,
+        grandTotal: grandTotal,
+        pagesCount: pages.length,
+        managerName: activeData.manager.name || "Wasim Hashmi",
+        data: JSON.parse(JSON.stringify(activeData)),
+      };
+
+      setLogs((prev) => {
+        const existingIdx = prev.findIndex(
+          (l) => l.proposalNumber.trim().toUpperCase() === propNo.trim().toUpperCase(),
+        );
+        let updated: QuotationLogEntry[];
+        if (existingIdx >= 0) {
+          updated = [...prev];
+          updated[existingIdx] = entry;
+        } else {
+          updated = [entry, ...prev];
+        }
+        if (typeof window !== "undefined") {
+          try {
+            localStorage.setItem(QUOTATION_STORAGE_KEY, JSON.stringify(updated));
+          } catch (e) {
+            console.error("Failed saving quotation logs:", e);
+          }
+        }
+        return updated;
+      });
+
+      return propNo;
+    },
+    [data, grandTotal, logs, pages.length],
+  );
+
+  // Generate quotation and advance to Step 5
+  const handleGenerateQuotation = () => {
+    saveQuotationToLogs();
+    setWizardStep(5);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // Generate next proposal sequence
+  const handleGenerateNextProposalNumber = () => {
+    const nextNo = getNextProposalNumber(logs);
+    setData((d) => ({
+      ...d,
+      client: {
+        ...d.client,
+        proposalNumber: nextNo,
+      },
+    }));
+  };
+
+  // Create brand new quotation
+  const createNewQuotation = () => {
+    const nextNo = getNextProposalNumber(logs);
+    const base = defaultQuotation();
+    setData({
+      ...base,
+      client: {
+        ...base.client,
+        proposalNumber: nextNo,
+        companyName: "",
+        clientName: "",
+        date: new Date().toLocaleDateString("en-GB"),
+      },
+      manager: {
+        ...base.manager,
+        name: "Wasim Hashmi",
+        designation: "Sales & Marketing Manager",
+        mobile: "+91 9768566466",
+        email: "sales@immenseair.in",
+      },
+    });
+    setWizardStep(1);
+    setShowLogsModal(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // Load past quotation from history log
+  const loadQuotationFromLog = (entry: QuotationLogEntry) => {
+    if (entry.data) {
+      setData(entry.data);
+      setWizardStep(5);
+      setShowLogsModal(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  // Delete log entry
+  const deleteQuotationFromLog = (id: string, propNo: string) => {
+    if (typeof window !== "undefined") {
+      const confirmed = window.confirm(
+        `Are you sure you want to delete proposal log ${propNo}?`,
+      );
+      if (!confirmed) return;
+    }
+    setLogs((prev) => {
+      const filtered = prev.filter(
+        (item) => item.id !== id && item.proposalNumber !== propNo,
+      );
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(QUOTATION_STORAGE_KEY, JSON.stringify(filtered));
+        } catch (e) {
+          console.error("Error updating quotation logs after delete", e);
+        }
+      }
+      return filtered;
+    });
+  };
+
+  // Filter logs by search query
+  const filteredLogs = useMemo(() => {
+    const q = searchLogQuery.trim().toLowerCase();
+    if (!q) return logs;
+    return logs.filter(
+      (l) =>
+        l.proposalNumber.toLowerCase().includes(q) ||
+        l.companyName.toLowerCase().includes(q) ||
+        l.clientName.toLowerCase().includes(q) ||
+        l.managerName?.toLowerCase().includes(q),
+    );
+  }, [logs, searchLogQuery]);
+
   return (
     <div className="min-h-screen bg-brand-grey">
       <header className="no-print sticky top-0 z-30 border-b border-brand-line bg-white/85 backdrop-blur">
@@ -486,6 +707,24 @@ export function QuotationBuilder() {
                 {grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowLogsModal(true)}
+              title="View quotation history and logs"
+              className="rounded-lg border border-brand-line bg-white px-3 py-2 text-xs font-bold text-navy shadow-xs transition-all hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
+            >
+              <History className="w-3.5 h-3.5 text-[#F2591F]" />
+              <span>Logs ({logs.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={createNewQuotation}
+              title="Create new commercial proposal with auto-increment number"
+              className="hidden lg:flex items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50/70 hover:bg-orange-100 px-3 py-2 text-xs font-bold text-orange-700 shadow-xs transition-all cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New Quote</span>
+            </button>
             <a
               href="/quotation"
               target="_blank"
@@ -543,8 +782,26 @@ export function QuotationBuilder() {
               </span>
             </div>
             <button
-              type="button"
-              onClick={() => setEditorMode("advanced")}
+                    type="button"
+                    onClick={() => setShowLogsModal(true)}
+                    className="rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-3 py-2 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                    title="Open Quotation Logs Drawer"
+                  >
+                    <History className="w-3.5 h-3.5 text-[#F2591F]" />
+                    <span>Logs ({logs.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={createNewQuotation}
+                    className="rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 px-3 py-2 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                    title="Create a fresh quotation with next sequence number"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>New Quote</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditorMode("advanced")}
               className="py-1.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer text-slate-600 hover:text-navy hover:bg-slate-50 border border-slate-200"
             >
               <Sliders className="w-3.5 h-3.5 text-indigo-500" />
@@ -620,6 +877,16 @@ export function QuotationBuilder() {
             <Card
               title="1. Client & Partner Details"
               subtitle="Enter client company name & contact person for whom this proposal is prepared"
+              right={
+                <button
+                  type="button"
+                  onClick={() => setShowLogsModal(true)}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-navy text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <History className="w-3.5 h-3.5 text-[#F2591F]" />
+                  <span>Quotation Logs ({logs.length})</span>
+                </button>
+              }
             >
               <div className="grid gap-3.5 sm:grid-cols-2">
                 <Field
@@ -632,11 +899,33 @@ export function QuotationBuilder() {
                   value={data.client.clientName}
                   onChange={(v) => setData((d) => ({ ...d, client: { ...d.client, clientName: v } }))}
                 />
-                <Field
-                  label="Proposal Number"
-                  value={data.client.proposalNumber}
-                  onChange={(v) => setData((d) => ({ ...d, client: { ...d.client, proposalNumber: v } }))}
-                />
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-brand-ink/60">
+                      Proposal Number
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleGenerateNextProposalNumber}
+                      title="Auto-calculate next sequential proposal number"
+                      className="text-[10px] font-bold text-orange-600 hover:text-orange-700 bg-orange-50 hover:bg-orange-100 px-2 py-0.5 rounded flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="w-2.5 h-2.5" />
+                      <span>Auto-Next No</span>
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={data.client.proposalNumber}
+                    onChange={(e) =>
+                      setData((d) => ({
+                        ...d,
+                        client: { ...d.client, proposalNumber: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-brand-line bg-white px-3 py-2 text-sm font-semibold text-navy outline-none transition-all placeholder:text-brand-ink/35 focus:border-navy focus:ring-4 focus:ring-navy/10 font-mono"
+                  />
+                </div>
                 <Field
                   label="Proposal Date"
                   value={data.client.date}
@@ -972,7 +1261,7 @@ export function QuotationBuilder() {
                   <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200/80">
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div className="w-11 h-11 rounded-full bg-navy text-white flex items-center justify-center font-black text-sm shrink-0 shadow-sm">
-                        RL
+                        {data.manager.name ? data.manager.name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase() : "WH"}
                       </div>
                       <div className="min-w-0">
                         <span className="text-sm font-black text-navy block truncate">
@@ -1084,10 +1373,7 @@ export function QuotationBuilder() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setWizardStep(5);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
+                  onClick={handleGenerateQuotation}
                   className="px-7 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-sm font-extrabold shadow-lg transition-all flex items-center gap-2.5 cursor-pointer active:scale-95"
                 >
                   <Sparkles className="w-4 h-4 text-emerald-200" />
@@ -2144,6 +2430,238 @@ export function QuotationBuilder() {
         </div>
       </div>
     )}
+
+      {/* ========================================================
+          QUOTATION LOGS & HISTORY MODAL / SLIDE-OVER DRAWER
+          ======================================================== */}
+      {showLogsModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowLogsModal(false);
+          }}
+        >
+          <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-200">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-gradient-to-r from-slate-50 via-white to-orange-50/30">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-orange-500/10 text-[#F2591F] flex items-center justify-center">
+                  <History className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-base sm:text-lg font-black text-navy">
+                      Quotation History & Logs
+                    </h2>
+                    <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-black text-orange-700">
+                      {logs.length} Total
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    Track, load, inspect and download all generated proposals
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={createNewQuotation}
+                  className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy hover:bg-navy-deep text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 text-[#F2591F]" />
+                  <span>New Proposal</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowLogsModal(false)}
+                  className="w-9 h-9 rounded-xl border border-slate-200 text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Metrics & Search Bar */}
+            <div className="border-b border-slate-100 bg-slate-50/70 p-4 sm:px-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search by Proposal No, Client Company, Contact..."
+                  value={searchLogQuery}
+                  onChange={(e) => setSearchLogQuery(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 py-2 text-xs sm:text-sm text-navy outline-none placeholder:text-slate-400 focus:border-navy focus:ring-2 focus:ring-navy/10"
+                />
+                {searchLogQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchLogQuery("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-3 text-xs">
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200">
+                  <span className="text-slate-400 font-medium">Next Sequence:</span>
+                  <span className="font-bold text-navy font-mono">
+                    {getNextProposalNumber(logs)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={createNewQuotation}
+                  className="sm:hidden flex items-center gap-1 px-3 py-1.5 rounded-lg bg-navy text-white font-bold"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>New</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Logs List Area */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3">
+              {filteredLogs.length === 0 ? (
+                <div className="py-12 text-center">
+                  <div className="w-16 h-16 rounded-3xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
+                    <FileText className="w-8 h-8" />
+                  </div>
+                  <h3 className="text-sm font-bold text-navy">No Quotation Logs Found</h3>
+                  <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1">
+                    {searchLogQuery
+                      ? "No proposals match your search query. Try another term or clear the filter."
+                      : "You haven't generated any proposals yet. Build a proposal and click Generate to automatically record logs here."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={createNewQuotation}
+                    className="mt-4 px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-sm hover:bg-navy-deep"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-[#F2591F]" />
+                    <span>Create Your First Proposal</span>
+                  </button>
+                </div>
+              ) : (
+                filteredLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="p-4 rounded-2xl border border-slate-200/90 bg-white hover:border-navy/40 hover:shadow-md transition-all group"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2.5 py-0.5 rounded-lg bg-navy text-white font-mono text-xs font-black shadow-2xs">
+                            {log.proposalNumber}
+                          </span>
+                          <span className="text-xs text-slate-400 flex items-center gap-1">
+                            <Calendar className="w-3.5 h-3.5" />
+                            {log.date}
+                          </span>
+                          <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                            {log.channelsCount} Channels
+                          </span>
+                          <span className="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                            Manager: {log.managerName || "Wasim Hashmi"}
+                          </span>
+                        </div>
+
+                        <div className="flex items-baseline gap-2">
+                          <h4 className="text-sm sm:text-base font-black text-navy truncate">
+                            {log.companyName || "Unnamed Company"}
+                          </h4>
+                          {log.clientName && (
+                            <span className="text-xs text-slate-500 font-medium truncate">
+                              ({log.clientName})
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Channel Badges */}
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          {log.channels.map((ch) => (
+                            <span
+                              key={ch.key}
+                              className="px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-[10px] font-bold text-slate-700 flex items-center gap-1"
+                            >
+                              <ChannelLogo channelKey={ch.key} className="w-3 h-3 shrink-0 rounded" />
+                              <span>{ch.badge}</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100 shrink-0 gap-2">
+                        <div className="text-right">
+                          <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                            Total Quoted
+                          </span>
+                          <span className="text-sm sm:text-base font-black text-navy">
+                            ₹{" "}
+                            {log.grandTotal.toLocaleString("en-IN", {
+                              maximumFractionDigits: 2,
+                            })}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => loadQuotationFromLog(log)}
+                            className="px-3 py-1.5 rounded-lg bg-navy hover:bg-navy-deep text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-1"
+                            title="Load this proposal into preview and editor"
+                          >
+                            <span>Load / View</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setData(log.data);
+                              setWizardStep(5);
+                              setShowLogsModal(false);
+                              setTimeout(() => handleDownloadPdf(), 300);
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+                            title="Download PDF"
+                          >
+                            <Download className="w-3.5 h-3.5 text-emerald-600" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteQuotationFromLog(log.id, log.proposalNumber)}
+                            className="p-1.5 rounded-lg border border-slate-200 hover:border-red-200 hover:bg-red-50 text-slate-400 hover:text-red-600 transition-all cursor-pointer"
+                            title="Delete Log"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="border-t border-slate-100 bg-slate-50/50 px-6 py-3 flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Proposal logs automatically sync to browser storage for instant retrieval.
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowLogsModal(false)}
+                className="px-4 py-1.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
   </div>
 );
 }
