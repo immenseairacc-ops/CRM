@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
@@ -174,6 +175,14 @@ const AVAILABLE_CHANNELS: Array<{
   { key: "mca", name: "Missed Call Alert (MCA)", badge: "MCA", icon: "🔔", desc: "Instant customer callback verification", defaultRate: "0.15", defaultVolume: "25,000" },
 ];
 
+const WIZARD_STEPS = [
+  { num: 1, title: "Client Details", desc: "Company & Person" },
+  { num: 2, title: "Channels", desc: "Select Services" },
+  { num: 3, title: "Pricing & Count", desc: "Volume & Rates" },
+  { num: 4, title: "Account Manager", desc: "Rushikesh Limje" },
+  { num: 5, title: "Quotation Preview", desc: "Ready to Download" },
+];
+
 type ZoomMode = number | "fit-width" | "fit-page";
 
 export function QuotationBuilder() {
@@ -184,6 +193,7 @@ export function QuotationBuilder() {
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const [zoom, setZoom] = useState<ZoomMode>("fit-width");
   const [scale, setScale] = useState(1);
+  const [wizardStep, setWizardStep] = useState<number>(1);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [mobileTab, setMobileTab] = useState<"editor" | "preview">("editor");
   const [showManagerEdit, setShowManagerEdit] = useState(false);
@@ -515,371 +525,687 @@ export function QuotationBuilder() {
         </div>
       </header>
 
-      {/* Mobile Tab Switcher */}
-      <div className="no-print lg:hidden px-4 pt-3 pb-1 max-w-[1600px] mx-auto">
-        <div className="grid grid-cols-2 gap-2 bg-slate-200/80 p-1 rounded-xl">
-          <button
-            type="button"
-            onClick={() => setMobileTab("preview")}
-            className={`py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              mobileTab === "preview"
-                ? "bg-white text-navy shadow-sm"
-                : "text-slate-600 hover:text-navy"
-            }`}
-          >
-            <span>👁️ Live Preview</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-navy/10 text-navy text-[10px]">
-              {pages.length} Pages
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileTab("editor")}
-            className={`py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              mobileTab === "editor"
-                ? "bg-white text-navy shadow-sm"
-                : "text-slate-600 hover:text-navy"
-            }`}
-          >
-            <span>📝 Edit Proposal Data</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="print-area-wrapper mx-auto grid max-w-[1600px] items-start gap-6 px-5 py-4 lg:py-6 lg:grid-cols-[480px_minmax(0,1fr)]">
-        {/* -------- Editor -------- */}
-        <div className={`no-print space-y-4 ${mobileTab === "editor" ? "block" : "hidden lg:block"}`}>
-          {/* Mode Selector Pill Bar */}
-          <div className="flex items-center justify-between bg-white p-1.5 rounded-2xl border border-brand-line shadow-xs">
-            <button
-              type="button"
-              onClick={() => setEditorMode("simple")}
-              className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                editorMode === "simple"
-                  ? "bg-[#0A1B3F] text-white shadow-sm"
-                  : "text-slate-600 hover:text-navy hover:bg-slate-50"
-              }`}
-            >
-              <Zap className="w-3.5 h-3.5 text-[#F2591F]" />
-              <span>Quick Wizard (Simple)</span>
-            </button>
+      {editorMode === "simple" ? (
+        /* ========================================================
+           SEQUENTIAL STEP-BY-STEP QUOTE WIZARD (SIMPLE MODE)
+           ======================================================== */
+        <div className="mx-auto max-w-4xl px-4 py-6 sm:py-8 space-y-6">
+          {/* Top Control Bar */}
+          <div className="no-print flex items-center justify-between bg-white p-2.5 rounded-2xl border border-brand-line shadow-xs">
+            <div className="flex items-center gap-2 px-2">
+              <Zap className="w-4 h-4 text-[#F2591F]" />
+              <span className="text-xs sm:text-sm font-bold text-navy">Sequential Proposal Wizard</span>
+              <span className="text-[10px] sm:text-xs bg-emerald-50 text-emerald-700 font-extrabold px-2.5 py-0.5 rounded-full border border-emerald-200">
+                Step {wizardStep} of 5
+              </span>
+            </div>
             <button
               type="button"
               onClick={() => setEditorMode("advanced")}
-              className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                editorMode === "advanced"
-                  ? "bg-[#0A1B3F] text-white shadow-sm"
-                  : "text-slate-600 hover:text-navy hover:bg-slate-50"
-              }`}
+              className="py-1.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer text-slate-600 hover:text-navy hover:bg-slate-50 border border-slate-200"
             >
-              <Sliders className="w-3.5 h-3.5 text-indigo-400" />
+              <Sliders className="w-3.5 h-3.5 text-indigo-500" />
               <span>⚙️ Advanced Customizer</span>
             </button>
           </div>
 
-          {editorMode === "simple" ? (
-            /* ========================================================
-               QUICK QUOTE WIZARD (CLEAN & SIMPLE 30-SECOND WORKFLOW)
-               ======================================================== */
-            <div className="space-y-4">
-              {/* Step 1: Client & Partner Details */}
-              <Card
-                title="1. Client & Partner Details"
-                subtitle="Who is this commercial proposal prepared for?"
-                innerRef={setEditorRef("client")}
-                active={activeSection === "client"}
-                right={<EyeButton title="Preview cover page" onClick={() => focusPreview("client:name")} />}
-              >
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Field
-                    label="Company Name"
-                    value={data.client.companyName}
-                    onFocusPreview={() => focusPreview("client:company")}
-                    onChange={(v) => setData((d) => ({ ...d, client: { ...d.client, companyName: v } }))}
-                  />
-                  <Field
-                    label="Contact Person Name"
-                    value={data.client.clientName}
-                    onFocusPreview={() => focusPreview("client:name")}
-                    onChange={(v) => setData((d) => ({ ...d, client: { ...d.client, clientName: v } }))}
-                  />
-                  <Field
-                    label="Proposal Number"
-                    value={data.client.proposalNumber}
-                    onFocusPreview={() => focusPreview("client:proposal")}
-                    onChange={(v) => setData((d) => ({ ...d, client: { ...d.client, proposalNumber: v } }))}
-                  />
-                  <Field
-                    label="Date"
-                    value={data.client.date}
-                    onFocusPreview={() => focusPreview("client:date")}
-                    onChange={(v) => setData((d) => ({ ...d, client: { ...d.client, date: v } }))}
-                  />
-                </div>
-              </Card>
+          {/* Stepper Progress Bar */}
+          <div className="no-print bg-white p-4 sm:p-5 rounded-2xl border border-brand-line shadow-xs">
+            <div className="flex items-center justify-between relative">
+              <div className="absolute top-1/2 left-0 w-full -translate-y-1/2 h-1 bg-slate-200 -z-0 rounded-full" />
+              <div
+                className="absolute top-1/2 left-0 -translate-y-1/2 h-1 bg-navy transition-all duration-300 -z-0 rounded-full"
+                style={{
+                  width: `${((wizardStep - 1) / (WIZARD_STEPS.length - 1)) * 100}%`,
+                }}
+              />
 
-              {/* Step 2: Select Communication Channels */}
-              <Card
-                title="2. Select Communication Channels"
-                subtitle="Tick only the services you want to propose to this client"
-                right={
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => selectPreset("sms_wa")}
-                      className="px-2 py-1 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-all cursor-pointer"
+              {WIZARD_STEPS.map((st) => {
+                const isDone = wizardStep > st.num;
+                const isCurrent = wizardStep === st.num;
+                return (
+                  <button
+                    key={st.num}
+                    type="button"
+                    onClick={() => {
+                      if (st.num <= wizardStep || isDone) {
+                        setWizardStep(st.num);
+                      }
+                    }}
+                    disabled={st.num > wizardStep && !isDone}
+                    className="flex flex-col items-center group relative z-10 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <div
+                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm transition-all duration-200 border-2 ${
+                        isCurrent
+                          ? "bg-navy text-white border-navy ring-4 ring-navy/15 scale-110 shadow-md"
+                          : isDone
+                          ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                          : "bg-white text-slate-400 border-slate-200"
+                      }`}
                     >
-                      SMS + WA
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => selectPreset("all")}
-                      className="px-2 py-1 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all cursor-pointer"
+                      {isDone ? <Check className="w-4 h-4 stroke-[3]" /> : st.num}
+                    </div>
+                    <span
+                      className={`mt-1.5 text-[11px] sm:text-xs font-bold transition-colors hidden sm:block ${
+                        isCurrent
+                          ? "text-navy font-extrabold"
+                          : isDone
+                          ? "text-emerald-700"
+                          : "text-slate-400"
+                      }`}
                     >
-                      All
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => selectPreset("clear")}
-                      className="px-2 py-1 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 transition-all cursor-pointer"
+                      {st.title}
+                    </span>
+                    <span className="text-[10px] text-slate-400 hidden md:block">
+                      {st.desc}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {/* Mobile step label */}
+            <div className="sm:hidden text-center mt-3">
+              <span className="text-xs font-bold text-navy">
+                Step {wizardStep} of 5: {WIZARD_STEPS.find((s) => s.num === wizardStep)?.title}
+              </span>
+            </div>
+          </div>
+
+          {/* STEP 1: Client & Partner Details */}
+          {wizardStep === 1 && (
+            <Card
+              title="1. Client & Partner Details"
+              subtitle="Enter client company name & contact person for whom this proposal is prepared"
+            >
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <Field
+                  label="Company Name"
+                  value={data.client.companyName}
+                  onChange={(v) => setData((d) => ({ ...d, client: { ...d.client, companyName: v } }))}
+                />
+                <Field
+                  label="Contact Person Name"
+                  value={data.client.clientName}
+                  onChange={(v) => setData((d) => ({ ...d, client: { ...d.client, clientName: v } }))}
+                />
+                <Field
+                  label="Proposal Number"
+                  value={data.client.proposalNumber}
+                  onChange={(v) => setData((d) => ({ ...d, client: { ...d.client, proposalNumber: v } }))}
+                />
+                <Field
+                  label="Proposal Date"
+                  value={data.client.date}
+                  onChange={(v) => setData((d) => ({ ...d, client: { ...d.client, date: v } }))}
+                />
+              </div>
+
+              <div className="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between">
+                <span className="text-xs text-slate-400 font-medium">Step 1 of 4: Client Information</span>
+                <button
+                  type="button"
+                  onClick={() => setWizardStep(2)}
+                  className="px-6 py-2.5 rounded-xl bg-navy hover:bg-navy-deep text-white text-xs sm:text-sm font-bold shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+                >
+                  <span>Continue to Step 2: Select Channels</span>
+                  <ArrowRight className="w-4 h-4 text-[#F2591F]" />
+                </button>
+              </div>
+            </Card>
+          )}
+
+          {/* STEP 2: Select Communication Channels */}
+          {wizardStep === 2 && (
+            <Card
+              title="2. Select Communication Channels"
+              subtitle="Tick only the services you want to propose to this client"
+              right={
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => selectPreset("sms_wa")}
+                    className="px-2.5 py-1 rounded-md text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-all cursor-pointer"
+                  >
+                    SMS + WA
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => selectPreset("all")}
+                    className="px-2.5 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all cursor-pointer"
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => selectPreset("clear")}
+                    className="px-2.5 py-1 rounded-md text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 transition-all cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                </div>
+              }
+            >
+              <div className="space-y-2.5">
+                {AVAILABLE_CHANNELS.map((ch) => {
+                  const product = data.products.find((p) => p.key === ch.key);
+                  const isSelected = !!product?.enabled;
+                  return (
+                    <div
+                      key={ch.key}
+                      onClick={() => toggleChannel(ch.key)}
+                      className={`p-3.5 rounded-xl border transition-all cursor-pointer select-none flex items-center justify-between gap-3 ${
+                        isSelected
+                          ? "border-navy bg-navy/5 ring-1 ring-navy/20 shadow-xs"
+                          : "border-slate-200/90 hover:border-slate-300 bg-white hover:bg-slate-50/60"
+                      }`}
                     >
-                      Clear
-                    </button>
-                  </div>
-                }
-              >
-                <div className="space-y-2">
-                  {AVAILABLE_CHANNELS.map((ch) => {
-                    const product = data.products.find((p) => p.key === ch.key);
-                    const isSelected = !!product?.enabled;
-                    return (
-                      <div
-                        key={ch.key}
-                        onClick={() => toggleChannel(ch.key)}
-                        className={`p-3 rounded-xl border transition-all cursor-pointer select-none flex items-center justify-between gap-3 ${
-                          isSelected
-                            ? "border-[#0A1B3F] bg-[#0A1B3F]/5 ring-1 ring-[#0A1B3F]/20 shadow-xs"
-                            : "border-slate-200/90 hover:border-slate-300 bg-white hover:bg-slate-50/60"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className={`w-5 h-5 rounded-md flex items-center justify-center transition-all shrink-0 ${
-                              isSelected ? "bg-[#0A1B3F] text-white" : "border-2 border-slate-300 bg-white"
-                            }`}
-                          >
-                            {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                          </div>
-                          <span className="text-base shrink-0">{ch.icon}</span>
-                          <div className="min-w-0">
-                            <span className={`text-xs font-bold block ${isSelected ? "text-[#0A1B3F]" : "text-slate-800"}`}>
-                              {ch.name}
-                            </span>
-                            <span className="text-[11px] text-slate-500 block truncate">{ch.desc}</span>
-                          </div>
-                        </div>
-                        <span
-                          className={`text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-wider shrink-0 ${
-                            isSelected ? "bg-[#0A1B3F] text-white" : "bg-slate-100 text-slate-500"
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-5 h-5 rounded-md flex items-center justify-center transition-all shrink-0 ${
+                            isSelected ? "bg-navy text-white" : "border-2 border-slate-300 bg-white"
                           }`}
                         >
-                          {ch.badge}
-                        </span>
+                          {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </div>
+                        <span className="text-xl shrink-0">{ch.icon}</span>
+                        <div className="min-w-0">
+                          <span className={`text-sm font-bold block ${isSelected ? "text-navy" : "text-slate-800"}`}>
+                            {ch.name}
+                          </span>
+                          <span className="text-xs text-slate-500 block truncate">{ch.desc}</span>
+                        </div>
                       </div>
-                    );
-                  })}
+                      <span
+                        className={`text-[10px] font-black px-2.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${
+                          isSelected ? "bg-navy text-white" : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {ch.badge}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setWizardStep(1)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Back to Client Details</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWizardStep(3)}
+                  className="px-6 py-2.5 rounded-xl bg-navy hover:bg-navy-deep text-white text-xs sm:text-sm font-bold shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+                >
+                  <span>Continue to Step 3: Pricing & Count ({enabledCount} Selected)</span>
+                  <ArrowRight className="w-4 h-4 text-[#F2591F]" />
+                </button>
+              </div>
+            </Card>
+          )}
+
+          {/* STEP 3: Set Pricing & Count */}
+          {wizardStep === 3 && (
+            <Card
+              title="3. Set Pricing & Count"
+              subtitle="Enter proposed volume and rate for each selected communication channel"
+              right={
+                <span className="text-xs font-black text-navy bg-slate-100 px-3 py-1 rounded-full">
+                  {enabledCount} Channels Selected
+                </span>
+              }
+            >
+              {enabledCount === 0 ? (
+                <div className="text-center py-8 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 space-y-3">
+                  <p className="text-sm font-bold text-slate-700">No communication channels selected</p>
+                  <p className="text-xs text-slate-500">
+                    Please go back to Step 2 and tick at least one channel to propose pricing.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setWizardStep(2)}
+                    className="px-4 py-2 rounded-lg bg-navy text-white text-xs font-bold hover:bg-navy-deep transition-all cursor-pointer"
+                  >
+                    ← Go to Step 2: Select Channels
+                  </button>
                 </div>
-              </Card>
+              ) : (
+                <div className="space-y-3.5">
+                  {data.products
+                    .filter((p) => p.enabled)
+                    .map((p) => {
+                      const ch = AVAILABLE_CHANNELS.find((c) => c.key === p.key);
+                      const currentVolume =
+                        p.estimateBudget?.items[0]?.volume || p.tables[0]?.slabValue || "1 Lac";
+                      const currentRate =
+                        p.estimateBudget?.items[0]?.rate ||
+                        p.tables[0]?.rateValue?.replace(/[^0-9.]/g, "") ||
+                        "0.10";
+                      const volNum = parseVolumeToNumber(currentVolume);
+                      const rateNum = parseFloat(String(currentRate).replace(/[^0-9.]/g, "")) || 0;
+                      const subtotal = Math.round(volNum * rateNum);
+                      const gst = Math.round(subtotal * 0.18);
+                      const totalWithGst = subtotal + gst;
 
-              {/* Step 3: Set Volume & Pricing per Channel */}
-              <Card
-                title="3. Set Pricing & Count"
-                subtitle="Enter proposed volume and rate for each selected channel"
-              >
-                {enabledCount === 0 ? (
-                  <div className="text-center py-6 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                    <p className="text-xs font-bold text-slate-600">No channels selected</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Please tick at least one channel in Step 2 above to enter pricing.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {data.products
-                      .filter((p) => p.enabled)
-                      .map((p) => {
-                        const ch = AVAILABLE_CHANNELS.find((c) => c.key === p.key);
-                        const currentVolume =
-                          p.estimateBudget?.items[0]?.volume || p.tables[0]?.slabValue || "1 Lac";
-                        const currentRate =
-                          p.estimateBudget?.items[0]?.rate ||
-                          p.tables[0]?.rateValue?.replace(/[^0-9.]/g, "") ||
-                          "0.10";
-                        const volNum = parseVolumeToNumber(currentVolume);
-                        const rateNum = parseFloat(String(currentRate).replace(/[^0-9.]/g, "")) || 0;
-                        const subtotal = Math.round(volNum * rateNum);
-                        const gst = Math.round(subtotal * 0.18);
-                        const totalWithGst = subtotal + gst;
-
-                        return (
-                          <div
-                            key={p.key}
-                            className="p-3.5 rounded-xl border border-slate-200 bg-white shadow-2xs hover:border-[#0A1B3F]/40 transition-all"
-                          >
-                            <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-100">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <span className="text-base shrink-0">{ch?.icon || "💬"}</span>
-                                <span className="text-xs font-black text-[#0A1B3F] truncate">
+                      return (
+                        <div
+                          key={p.key}
+                          className="p-4 rounded-xl border border-slate-200 bg-white shadow-2xs hover:border-navy/40 transition-all"
+                        >
+                          <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="text-xl shrink-0">{ch?.icon || "💬"}</span>
+                              <div>
+                                <span className="text-sm font-black text-navy block truncate">
                                   {PRODUCT_LABELS[p.key] || p.title}
                                 </span>
-                              </div>
-                              <span className="text-xs font-black text-[#F2591F] shrink-0">
-                                Total: ₹ {totalWithGst.toLocaleString("en-IN")}
-                              </span>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-2.5">
-                              <div className="bg-slate-50/80 p-2 rounded-lg border border-slate-200/60">
-                                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-                                  Volume / Count
-                                </label>
-                                <input
-                                  type="text"
-                                  value={currentVolume}
-                                  onChange={(e) => updateProductQuickPricing(p.key, e.target.value, currentRate)}
-                                  placeholder="e.g. 1 Lac or 50,000"
-                                  className="w-full bg-transparent text-xs font-black text-[#0A1B3F] outline-none placeholder:text-slate-400"
-                                />
-                              </div>
-                              <div className="bg-slate-50/80 p-2 rounded-lg border border-slate-200/60">
-                                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-                                  Rate (₹ / Unit)
-                                </label>
-                                <input
-                                  type="text"
-                                  value={currentRate}
-                                  onChange={(e) => updateProductQuickPricing(p.key, currentVolume, e.target.value)}
-                                  placeholder="e.g. 0.10"
-                                  className="w-full bg-transparent text-xs font-black text-[#0A1B3F] outline-none placeholder:text-slate-400"
-                                />
+                                <span className="text-[11px] text-slate-500 block">
+                                  Estimated: ₹ {subtotal.toLocaleString("en-IN")} + 18% GST
+                                </span>
                               </div>
                             </div>
+                            <span className="text-sm font-black text-[#F2591F] shrink-0 bg-orange-50 px-3 py-1 rounded-lg border border-orange-200/60">
+                              Total: ₹ {totalWithGst.toLocaleString("en-IN")}
+                            </span>
+                          </div>
 
-                            <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500 font-semibold">
-                              <span>Amount: ₹ <strong className="text-navy">{subtotal.toLocaleString("en-IN")}</strong></span>
-                              <span>+ 18% GST (₹ {gst.toLocaleString("en-IN")})</span>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="bg-slate-50/90 p-2.5 rounded-lg border border-slate-200/70">
+                              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                                Volume / Count
+                              </label>
+                              <input
+                                type="text"
+                                value={currentVolume}
+                                onChange={(e) => updateProductQuickPricing(p.key, e.target.value, currentRate)}
+                                placeholder="e.g. 1 Lac or 50,000"
+                                className="w-full bg-transparent text-sm font-black text-navy outline-none placeholder:text-slate-400"
+                              />
+                            </div>
+                            <div className="bg-slate-50/90 p-2.5 rounded-lg border border-slate-200/70">
+                              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                                Rate (₹ / Unit)
+                              </label>
+                              <input
+                                type="text"
+                                value={currentRate}
+                                onChange={(e) => updateProductQuickPricing(p.key, currentVolume, e.target.value)}
+                                placeholder="e.g. 0.10"
+                                className="w-full bg-transparent text-sm font-black text-navy outline-none placeholder:text-slate-400"
+                              />
                             </div>
                           </div>
-                        );
-                      })}
-                  </div>
-                )}
-              </Card>
 
-              {/* Step 4: Account Manager Details */}
+                          <div className="mt-2.5 flex items-center justify-between text-xs text-slate-500 font-semibold px-1">
+                            <span>Amount: ₹ <strong className="text-navy">{subtotal.toLocaleString("en-IN")}</strong></span>
+                            <span>+ 18% GST (₹ {gst.toLocaleString("en-IN")})</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-600">Grand Total (All Selected Channels):</span>
+                    <span className="text-base font-black text-navy">
+                      ₹ {grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setWizardStep(2)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Back to Channels</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWizardStep(4)}
+                  className="px-6 py-2.5 rounded-xl bg-navy hover:bg-navy-deep text-white text-xs sm:text-sm font-bold shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+                >
+                  <span>Continue to Step 4: Account Manager</span>
+                  <ArrowRight className="w-4 h-4 text-[#F2591F]" />
+                </button>
+              </div>
+            </Card>
+          )}
+
+          {/* STEP 4: Account Manager Details */}
+          {wizardStep === 4 && (
+            <div className="space-y-4">
               <Card
                 title="4. Account Manager Details"
-                subtitle="Pre-filled contact person shown on proposal footer & terms page"
-                innerRef={setEditorRef("manager")}
-                active={activeSection === "manager"}
+                subtitle="Pre-filled contact person who will manage this account (shown on footer & contact page)"
                 right={
                   <button
                     type="button"
                     onClick={() => setShowManagerEdit((v) => !v)}
-                    className="px-2.5 py-1 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer"
+                    className="px-3 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer"
                   >
                     {showManagerEdit ? "Hide Fields" : "✏️ Edit Details"}
                   </button>
                 }
               >
                 {!showManagerEdit ? (
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-full bg-[#0A1B3F] text-white flex items-center justify-center font-black text-xs shrink-0">
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-11 h-11 rounded-full bg-navy text-white flex items-center justify-center font-black text-sm shrink-0 shadow-sm">
                         RL
                       </div>
                       <div className="min-w-0">
-                        <span className="text-xs font-black text-[#0A1B3F] block truncate">
+                        <span className="text-sm font-black text-navy block truncate">
                           {data.manager.name} • {data.manager.designation}
                         </span>
-                        <span className="text-[11px] text-slate-500 block truncate">
-                          {data.manager.mobile} | {data.manager.email}
+                        <span className="text-xs text-slate-500 block truncate mt-0.5">
+                          📞 {data.manager.mobile} | ✉️ {data.manager.email}
                         </span>
                       </div>
                     </div>
-                    <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
+                    <span className="text-[11px] font-black text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 shrink-0">
                       Default Assigned
                     </span>
                   </div>
                 ) : (
-                  <div className="grid gap-3 sm:grid-cols-2 pt-1">
+                  <div className="grid gap-3.5 sm:grid-cols-2 pt-1">
                     <Field
                       label="Manager Name"
                       value={data.manager.name}
-                      onFocusPreview={() => focusPreview("manager:card")}
                       onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, name: v } }))}
                     />
                     <Field
                       label="Designation"
                       value={data.manager.designation}
-                      onFocusPreview={() => focusPreview("manager:card")}
                       onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, designation: v } }))}
                     />
                     <Field
                       label="Mobile Number"
                       value={data.manager.mobile}
-                      onFocusPreview={() => focusPreview("manager:card")}
                       onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, mobile: v } }))}
                     />
                     <Field
                       label="Email Address"
                       value={data.manager.email}
-                      onFocusPreview={() => focusPreview("manager:card")}
                       onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, email: v } }))}
                     />
                   </div>
                 )}
               </Card>
 
-              {/* Step 5: Primary Action Footer */}
-              <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-panel space-y-2.5">
+              {/* Commercial Proposal Summary Card */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-panel space-y-3">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <div>
+                    <h3 className="text-sm font-bold text-navy">Proposal Summary Preview</h3>
+                    <p className="text-xs text-slate-500">Ready to generate official commercial proposal</p>
+                  </div>
+                  <span className="text-xs font-black text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                    {pages.length} Pages Document
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="p-2.5 rounded-lg bg-slate-50">
+                    <span className="text-[10px] font-bold text-slate-400 block uppercase">Client Company</span>
+                    <span className="font-extrabold text-navy truncate block">
+                      {data.client.companyName || "N/A"}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-slate-50">
+                    <span className="text-[10px] font-bold text-slate-400 block uppercase">Contact Person</span>
+                    <span className="font-extrabold text-navy truncate block">
+                      {data.client.clientName || "N/A"}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-slate-50">
+                    <span className="text-[10px] font-bold text-slate-400 block uppercase">Proposal No</span>
+                    <span className="font-extrabold text-navy truncate block">
+                      {data.client.proposalNumber || "ISS/2026/001"}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-slate-50">
+                    <span className="text-[10px] font-bold text-slate-400 block uppercase">Total Proposal Value</span>
+                    <span className="font-extrabold text-[#F2591F] truncate block">
+                      ₹ {grandTotal.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase mb-1.5">
+                    Included Channels ({enabledCount})
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {data.products
+                      .filter((p) => p.enabled)
+                      .map((p) => (
+                        <span
+                          key={p.key}
+                          className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#0A1B3F]/5 text-navy border border-navy/15 flex items-center gap-1"
+                        >
+                          <span>{PRODUCT_LABELS[p.key] || p.title}</span>
+                        </span>
+                      ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Step 4 Navigation */}
+              <div className="pt-3 flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setWizardStep(3)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Back to Pricing</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {
-                    setMobileTab("preview");
-                    goToPage("cover");
+                    setWizardStep(5);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
-                  className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                  className="px-7 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-sm font-extrabold shadow-lg transition-all flex items-center gap-2.5 cursor-pointer active:scale-95"
                 >
                   <Sparkles className="w-4 h-4 text-emerald-200" />
-                  <span>Generate & View Quotation ({enabledCount} Channels)</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setEditorMode("advanced")}
-                  className="w-full py-2 text-center text-xs font-semibold text-slate-500 hover:text-navy transition-all cursor-pointer"
-                >
-                  Need to edit custom bullet points or detailed table blocks? Switch to Advanced Mode →
+                  <span>🚀 Generate Quotation & View Preview →</span>
                 </button>
               </div>
             </div>
-          ) : (
-            /* ========================================================
-               ADVANCED CUSTOMIZER (GRANULAR EDITING MODE)
-               ======================================================== */
+          )}
+
+          {/* STEP 5: Generated Quotation Preview */}
+          {wizardStep === 5 && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-900">
-                <span>⚙️ Advanced Customizer Active</span>
-                <button
-                  type="button"
-                  onClick={() => setEditorMode("simple")}
-                  className="px-2.5 py-1 rounded-lg bg-white border border-indigo-300 text-indigo-700 hover:bg-indigo-100 transition-all cursor-pointer font-bold"
-                >
-                  ← Back to Simple Wizard
-                </button>
+              {/* Top Success Action Bar */}
+              <div className="no-print bg-white p-4 rounded-2xl border border-brand-line shadow-panel flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setWizardStep(1)}
+                    className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Edit Proposal Steps</span>
+                  </button>
+                  <div className="h-6 w-[1px] bg-slate-200 hidden sm:block" />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <h2 className="text-sm font-black text-navy">
+                        Quotation Ready: {data.client.companyName || data.client.clientName || "Valued Client"}
+                      </h2>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {pages.length} Pages Generated · Total: ₹ {grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })} (incl. 18% GST)
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDownloadPdf}
+                    disabled={downloadingPdf}
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 text-xs sm:text-sm font-bold shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  >
+                    {downloadingPdf ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Generating PDF...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Download className="w-4 h-4" />
+                        <span>Download PDF</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="rounded-xl bg-navy hover:bg-navy-deep text-white px-4 py-2.5 text-xs sm:text-sm font-bold shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span>Print</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditorMode("advanced")}
+                    className="rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
+                  >
+                    <Sliders className="w-3.5 h-3.5 text-indigo-500" />
+                    <span className="hidden sm:inline">Advanced Customizer</span>
+                  </button>
+                </div>
               </div>
+
+              {/* Live Preview Scroller with Zoom & Jump Controls */}
+              <div className="bg-white p-4 rounded-2xl border border-brand-line shadow-panel">
+                <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-sm font-semibold text-navy">Live A4 Proposal Document ({pages.length} Pages)</h2>
+                  <div className="flex items-center gap-1.5">
+                    {([50, 75, 100] as const).map((z) => (
+                      <ZoomBtn key={z} active={zoom === z / 100} onClick={() => setZoom(z / 100)}>
+                        {z}%
+                      </ZoomBtn>
+                    ))}
+                    <ZoomBtn active={zoom === "fit-width"} onClick={() => setZoom("fit-width")}>
+                      Fit Width
+                    </ZoomBtn>
+                    <ZoomBtn active={zoom === "fit-page"} onClick={() => setZoom("fit-page")}>
+                      Fit Page
+                    </ZoomBtn>
+                  </div>
+                </div>
+
+                {/* Quick Page Jump Pills Bar */}
+                <div className="no-print mb-3 flex items-center gap-1.5 overflow-x-auto pb-1.5 scrollbar-thin">
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider shrink-0 mr-1">
+                    JUMP TO:
+                  </span>
+                  {pages.map((pg, idx) => (
+                    <button
+                      key={pg.id}
+                      type="button"
+                      onClick={() => goToPage(pg.id)}
+                      className="px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-navy hover:border-navy/30 flex items-center gap-1 shadow-2xs shrink-0 cursor-pointer active:scale-95"
+                    >
+                      <span className="text-[10px] text-[#f2591f] font-bold">{idx + 1}.</span>
+                      <span>{pg.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="relative">
+                  <div
+                    id="print-root"
+                    ref={scrollerRef}
+                    className="preview-scroller overflow-auto rounded-2xl bg-brand-grey h-[78vh] border border-slate-200/80 shadow-xs"
+                  >
+                    <div
+                      className="page-scaler flex flex-col items-center gap-6 py-4"
+                      style={{ zoom: scale }}
+                    >
+                      <PreviewFocusContext.Provider value={{ highlight, onSelect }}>
+                        <QuotationDocument data={data} />
+                      </PreviewFocusContext.Provider>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Hidden print root for wizardStep < 5 so window.print() still works */}
+          {wizardStep < 5 && (
+            <div id="print-root" className="hidden print:block">
+              <PreviewFocusContext.Provider value={{ highlight, onSelect }}>
+                <QuotationDocument data={data} />
+              </PreviewFocusContext.Provider>
+            </div>
+          )}
+        </div>
+      ) : (
+        /* ========================================================
+           ADVANCED CUSTOMIZER (GRANULAR 2-COLUMN MODE)
+           ======================================================== */
+        <div className="print-area-wrapper mx-auto grid max-w-[1600px] items-start gap-6 px-5 py-4 lg:py-6 lg:grid-cols-[480px_minmax(0,1fr)]">
+          {/* Mobile Tab Switcher */}
+          <div className="no-print lg:hidden col-span-full pb-1">
+            <div className="grid grid-cols-2 gap-2 bg-slate-200/80 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setMobileTab("preview")}
+                className={`py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  mobileTab === "preview"
+                    ? "bg-white text-navy shadow-sm"
+                    : "text-slate-600 hover:text-navy"
+                }`}
+              >
+                <span>👁️ Live Preview ({pages.length} Pages)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileTab("editor")}
+                className={`py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  mobileTab === "editor"
+                    ? "bg-white text-navy shadow-sm"
+                    : "text-slate-600 hover:text-navy"
+                }`}
+              >
+                <span>📝 Edit Proposal Data</span>
+              </button>
+            </div>
+          </div>
+
+          {/* -------- Left Column: Advanced Editor -------- */}
+          <div className={`no-print space-y-4 ${mobileTab === "editor" ? "block" : "hidden lg:block"}`}>
+            <div className="flex items-center justify-between p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-900">
+              <div className="flex items-center gap-1.5">
+                <Sliders className="w-4 h-4 text-indigo-600" />
+                <span>Advanced Customizer Mode</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditorMode("simple");
+                  setWizardStep(5);
+                }}
+                className="px-2.5 py-1 rounded-lg bg-white border border-indigo-300 text-indigo-700 hover:bg-indigo-100 transition-all cursor-pointer font-bold"
+              >
+                ← Back to Step Wizard
+              </button>
+            </div>
 
               <Card
                 title="Client Information"
@@ -1687,10 +2013,8 @@ export function QuotationBuilder() {
             </div>
           </Card>
         </div>
-      )}
-    </div>
 
-    {/* -------- Sticky live A4 preview -------- */}
+        {/* -------- Right Column: Sticky live A4 preview -------- */}
         <div className={`min-w-0 lg:sticky lg:top-[76px] ${mobileTab === "preview" ? "block" : "hidden lg:block"}`}>
           <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-navy">Live A4 Preview ({pages.length} Pages)</h2>
@@ -1745,8 +2069,9 @@ export function QuotationBuilder() {
           </div>
         </div>
       </div>
-    </div>
-  );
+    )}
+  </div>
+);
 }
 
 function ZoomBtn({
