@@ -140,6 +140,12 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
   );
 }
 
+function toNumericCount(val: string | number): string {
+  if (!val) return "1,00,000";
+  const num = parseVolumeToNumber(String(val));
+  return num > 0 ? num.toLocaleString("en-IN") : "1,00,000";
+}
+
 function parseVolumeToNumber(volStr: string): number {
   if (!volStr) return 0;
   const s = String(volStr).trim().toLowerCase();
@@ -174,16 +180,16 @@ const AVAILABLE_CHANNELS: Array<{
   defaultRate: string;
   defaultVolume: string;
 }> = [
-  { key: "bulkSms", name: "Promotional Bulk SMS", shortName: "Bulk SMS", badge: "SMS", icon: "💬", color: "from-blue-500/15 to-indigo-500/15 border-blue-200/60", desc: "Outreach & campaigns", defaultRate: "0.10", defaultVolume: "1 Lac" },
-  { key: "otpSms", name: "Transactional OTP SMS", shortName: "OTP SMS", badge: "OTP", icon: "🔑", color: "from-amber-500/15 to-orange-500/15 border-amber-200/60", desc: "24x7 instant OTP", defaultRate: "0.12", defaultVolume: "1 Lac" },
+  { key: "bulkSms", name: "Promotional Bulk SMS", shortName: "Bulk SMS", badge: "SMS", icon: "💬", color: "from-blue-500/15 to-indigo-500/15 border-blue-200/60", desc: "Outreach & campaigns", defaultRate: "0.10", defaultVolume: "1,00,000" },
+  { key: "otpSms", name: "Transactional OTP SMS", shortName: "OTP SMS", badge: "OTP", icon: "🔑", color: "from-amber-500/15 to-orange-500/15 border-amber-200/60", desc: "24x7 instant OTP", defaultRate: "0.12", defaultVolume: "1,00,000" },
   { key: "metaWhatsapp", name: "WhatsApp Business API", shortName: "WhatsApp API", badge: "WA", icon: "📱", color: "from-emerald-500/15 to-green-500/15 border-emerald-200/60", desc: "Meta verified API", defaultRate: "0.45", defaultVolume: "50,000" },
   { key: "rcs", name: "RCS Business Messaging", shortName: "RCS Messaging", badge: "RCS", icon: "⚡", color: "from-sky-500/15 to-blue-500/15 border-sky-200/60", desc: "Interactive cards", defaultRate: "0.20", defaultVolume: "50,000" },
   { key: "virtualWhatsapp", name: "Virtual WhatsApp", shortName: "Virtual WA", badge: "V-WA", icon: "🤖", color: "from-teal-500/15 to-emerald-500/15 border-teal-200/60", desc: "Virtual broadcasting", defaultRate: "0.15", defaultVolume: "50,000" },
-  { key: "cpaas", name: "CPaaS Omni Platform", shortName: "CPaaS Omni", badge: "CPaaS", icon: "🌐", color: "from-purple-500/15 to-indigo-500/15 border-purple-200/60", desc: "Unified SMS/WA panel", defaultRate: "0.20", defaultVolume: "1 Lac" },
+  { key: "cpaas", name: "CPaaS Omni Platform", shortName: "CPaaS Omni", badge: "CPaaS", icon: "🌐", color: "from-purple-500/15 to-indigo-500/15 border-purple-200/60", desc: "Unified SMS/WA panel", defaultRate: "0.20", defaultVolume: "1,00,000" },
   { key: "ivr", name: "Cloud IVR Solutions", shortName: "Cloud IVR", badge: "IVR", icon: "📞", color: "from-rose-500/15 to-pink-500/15 border-rose-200/60", desc: "Automated routing", defaultRate: "1.20", defaultVolume: "10,000" },
   { key: "obd", name: "Outbound Voice (OBD)", shortName: "OBD Voice", badge: "OBD", icon: "🔊", color: "from-orange-500/15 to-red-500/15 border-orange-200/60", desc: "Voice broadcasting", defaultRate: "0.30", defaultVolume: "50,000" },
-  { key: "email", name: "Transactional Email", shortName: "Email Gateway", badge: "Email", icon: "✉️", color: "from-cyan-500/15 to-blue-500/15 border-cyan-200/60", desc: "High deliverability", defaultRate: "0.03", defaultVolume: "1 Lac" },
-  { key: "smpp", name: "SMPP Protocol Gateway", shortName: "SMPP Gateway", badge: "SMPP", icon: "🔌", color: "from-slate-500/15 to-zinc-500/15 border-slate-200/60", desc: "Direct telecom bind", defaultRate: "0.10", defaultVolume: "5 Lac" },
+  { key: "email", name: "Transactional Email", shortName: "Email Gateway", badge: "Email", icon: "✉️", color: "from-cyan-500/15 to-blue-500/15 border-cyan-200/60", desc: "High deliverability", defaultRate: "0.03", defaultVolume: "1,00,000" },
+  { key: "smpp", name: "SMPP Protocol Gateway", shortName: "SMPP Gateway", badge: "SMPP", icon: "🔌", color: "from-slate-500/15 to-zinc-500/15 border-slate-200/60", desc: "Direct telecom bind", defaultRate: "0.10", defaultVolume: "5,00,000" },
   { key: "mca", name: "Missed Call Alert (MCA)", shortName: "Missed Call Alert", badge: "MCA", icon: "🔔", color: "from-yellow-500/15 to-amber-500/15 border-yellow-200/60", desc: "Callback verification", defaultRate: "0.15", defaultVolume: "25,000" },
 ];
 
@@ -295,7 +301,7 @@ export function QuotationBuilder() {
           idx === 0
             ? {
                 ...t,
-                slabValue: newVolume,
+                slabValue: toNumericCount(newVolume),
                 rateValue: rateFormatted,
               }
             : t
@@ -308,7 +314,7 @@ export function QuotationBuilder() {
                 idx === 0
                   ? {
                       ...it,
-                      volume: newVolume,
+                      volume: toNumericCount(newVolume),
                       rate: newRate,
                       amount: subtotal.toLocaleString("en-IN"),
                     }
@@ -1091,8 +1097,8 @@ export function QuotationBuilder() {
                       .filter((p) => p.enabled)
                       .map((p) => {
                         const ch = AVAILABLE_CHANNELS.find((c) => c.key === p.key);
-                        const currentVolume =
-                          p.estimateBudget?.items[0]?.volume || p.tables[0]?.slabValue || "1 Lac";
+                        const rawVolume = p.estimateBudget?.items[0]?.volume || p.tables[0]?.slabValue || "1,00,000";
+                        const currentVolume = toNumericCount(rawVolume);
                         const currentRate =
                           p.estimateBudget?.items[0]?.rate ||
                           p.tables[0]?.rateValue?.replace(/[^0-9.]/g, "") ||
@@ -1151,7 +1157,7 @@ export function QuotationBuilder() {
                                         type="text"
                                         value={currentVolume}
                                         onChange={(e) => updateProductQuickPricing(p.key, e.target.value, currentRate)}
-                                        placeholder="Enter count (e.g. 1 Lac)"
+                                        placeholder="1,00,000"
                                         className="w-full bg-transparent text-xs font-black text-navy outline-none placeholder:text-slate-400"
                                       />
                                     </div>
@@ -1160,13 +1166,13 @@ export function QuotationBuilder() {
                                   {/* Quick Count Chips */}
                                   <div className="flex items-center gap-1 mt-2 pt-1.5 border-t border-orange-200/60 overflow-x-auto">
                                     <span className="text-[8px] font-extrabold uppercase text-orange-600/80 shrink-0">Quick:</span>
-                                    {["25K", "50K", "1 Lac", "5 Lac"].map((chip) => (
+                                    {["25,000", "50,000", "1,00,000", "5,00,000"].map((chip) => (
                                       <button
                                         key={chip}
                                         type="button"
                                         onClick={() => updateProductQuickPricing(p.key, chip, currentRate)}
                                         className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-all cursor-pointer ${
-                                          currentVolume.toLowerCase() === chip.toLowerCase()
+                                          volNum === parseVolumeToNumber(chip)
                                             ? "bg-[#F2591F] text-white shadow-2xs font-black scale-105"
                                             : "bg-white text-slate-700 hover:bg-orange-100/70 border border-orange-200/90"
                                         }`}

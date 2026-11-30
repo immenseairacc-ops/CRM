@@ -193,7 +193,7 @@ export const defaultQuotation = (): Quotation => ({
           {
             srNo: "",
             service: "CPaaS Unified Platform (SMS/RCS/WhatsApp)",
-            volume: "1 Lac",
+            volume: "1,00,000",
             rate: "0.20",
             amount: "20,000",
           },
@@ -213,7 +213,7 @@ export const defaultQuotation = (): Quotation => ({
       tables: [
         {
           slabLabel: "Credit Slab",
-          slabValue: "1 Lac",
+          slabValue: "1,00,000",
           rateLabel: "SMS Rate",
           rateValue: "0.10 Paisa + GST",
         },
@@ -237,7 +237,7 @@ export const defaultQuotation = (): Quotation => ({
           {
             srNo: "",
             service: "Promotional Bulk SMS",
-            volume: "1 Lac",
+            volume: "1,00,000",
             rate: "0.10",
             amount: "10,000",
           },
@@ -257,7 +257,7 @@ export const defaultQuotation = (): Quotation => ({
       tables: [
         {
           slabLabel: "Credit Slab",
-          slabValue: "1 Lac",
+          slabValue: "1,00,000",
           rateLabel: "SMS Rate",
           rateValue: "0.12 Paisa + GST",
         },
@@ -282,7 +282,7 @@ export const defaultQuotation = (): Quotation => ({
           {
             srNo: "",
             service: "Transactional SMS-OTP",
-            volume: "1 Lac",
+            volume: "1,00,000",
             rate: "0.12",
             amount: "12,000",
           },
@@ -325,7 +325,7 @@ export const defaultQuotation = (): Quotation => ({
           {
             srNo: "",
             service: "RCS Business Messaging (Rich OTP/Promo)",
-            volume: "1 Lac",
+            volume: "1,00,000",
             rate: "0.15",
             amount: "15,000",
           },
@@ -424,7 +424,7 @@ export const defaultQuotation = (): Quotation => ({
           {
             srNo: "",
             service: "Virtual WhatsApp Notification Service",
-            volume: "1 Lac",
+            volume: "1,00,000",
             rate: "0.12",
             amount: "12,000",
           },
@@ -469,7 +469,7 @@ export const defaultQuotation = (): Quotation => ({
           {
             srNo: "",
             service: "OBD Voice Call - 30 Second Pulse",
-            volume: "1 Lac",
+            volume: "1,00,000",
             rate: "0.095",
             amount: "9,500",
           },
@@ -560,7 +560,7 @@ export const defaultQuotation = (): Quotation => ({
           {
             srNo: "",
             service: "Missed Call Alert Service",
-            volume: "1 Lac",
+            volume: "1,00,000",
             rate: "0.015",
             amount: "1,500",
           },
@@ -602,7 +602,7 @@ export const defaultQuotation = (): Quotation => ({
           {
             srNo: "",
             service: "Transactional & Promotional Email Service",
-            volume: "1 Lac",
+            volume: "1,00,000",
             rate: "0.035",
             amount: "3,500",
           },
@@ -644,7 +644,7 @@ export const defaultQuotation = (): Quotation => ({
           {
             srNo: "",
             service: "SMPP Connectivity & Bind Service",
-            volume: "1 Lac",
+            volume: "1,00,000",
             rate: "0.060",
             amount: "6,000",
           },
