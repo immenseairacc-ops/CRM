@@ -614,7 +614,7 @@ export function TeamChatSection({
           )}
 
           {/* Chat Composer / Message Input Box */}
-          <form onSubmit={handleSendMessage} className="p-3.5 border-t border-slate-200 bg-white space-y-2">
+          <form onSubmit={handleSendMessage} className="p-3.5 border-t border-slate-200 bg-white space-y-2 pb-20 lg:pb-3.5">
             {/* Quick Actions Bar (Tag Lead, Paste Info) */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">

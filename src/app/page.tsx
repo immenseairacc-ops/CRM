@@ -867,7 +867,7 @@ export default function CrmAppPage() {
                 className="w-8 h-8 rounded-xl object-contain border border-slate-200/90 bg-white shadow-2xs p-0.5 shrink-0"
               />
               <div className="flex flex-col min-w-0 leading-tight">
-                <span className="font-black text-xs tracking-tight text-[#0A1B3F] truncate">
+                <span className="font-black text-xs tracking-tight text-[#0A1B3F] whitespace-nowrap">
                   IMMENSE <span className="text-[#F2591F]">AIR</span>
                 </span>
                 <span className="text-[9px] font-extrabold text-[#F2591F] uppercase tracking-wider">
