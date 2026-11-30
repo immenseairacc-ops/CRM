@@ -13,6 +13,7 @@ import {
   Zap,
 } from "lucide-react";
 import { QuotationDocument } from "./QuotationDocument";
+import { ChannelLogo } from "./ChannelLogos";
 import { PreviewFocusContext } from "./preview-focus";
 import { captureExactQuotationHtmlPdf } from "@/lib/pdfGenerator";
 import {
@@ -703,12 +704,10 @@ export function QuotationBuilder() {
                           : "border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50/70 shadow-2xs hover:shadow-xs"
                       }`}
                     >
-                      {/* Top: App Icon + Circular Check Indicator */}
+                      {/* Top: Real Brand Logo + Circular Check Indicator */}
                       <div className="flex items-start justify-between gap-2 mb-2.5">
-                        <div
-                          className={`w-10 h-10 rounded-xl bg-gradient-to-br ${ch.color} flex items-center justify-center text-xl shadow-xs transition-transform group-hover:scale-105 border`}
-                        >
-                          <span>{ch.icon}</span>
+                        <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-xs transition-transform group-hover:scale-105 shrink-0 overflow-hidden">
+                          <ChannelLogo channelKey={ch.key} className="w-10 h-10 object-contain" />
                         </div>
                         <div
                           className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${
@@ -796,85 +795,138 @@ export function QuotationBuilder() {
                   </button>
                 </div>
               ) : (
-                <div className="space-y-3.5">
-                  {data.products
-                    .filter((p) => p.enabled)
-                    .map((p) => {
-                      const ch = AVAILABLE_CHANNELS.find((c) => c.key === p.key);
-                      const currentVolume =
-                        p.estimateBudget?.items[0]?.volume || p.tables[0]?.slabValue || "1 Lac";
-                      const currentRate =
-                        p.estimateBudget?.items[0]?.rate ||
-                        p.tables[0]?.rateValue?.replace(/[^0-9.]/g, "") ||
-                        "0.10";
-                      const volNum = parseVolumeToNumber(currentVolume);
-                      const rateNum = parseFloat(String(currentRate).replace(/[^0-9.]/g, "")) || 0;
-                      const subtotal = Math.round(volNum * rateNum);
-                      const gst = Math.round(subtotal * 0.18);
-                      const totalWithGst = subtotal + gst;
+                <div className="space-y-4">
+                  {/* 2-Column Responsive Card Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    {data.products
+                      .filter((p) => p.enabled)
+                      .map((p) => {
+                        const ch = AVAILABLE_CHANNELS.find((c) => c.key === p.key);
+                        const currentVolume =
+                          p.estimateBudget?.items[0]?.volume || p.tables[0]?.slabValue || "1 Lac";
+                        const currentRate =
+                          p.estimateBudget?.items[0]?.rate ||
+                          p.tables[0]?.rateValue?.replace(/[^0-9.]/g, "") ||
+                          "0.10";
+                        const volNum = parseVolumeToNumber(currentVolume);
+                        const rateNum = parseFloat(String(currentRate).replace(/[^0-9.]/g, "")) || 0;
+                        const subtotal = Math.round(volNum * rateNum);
+                        const gst = Math.round(subtotal * 0.18);
+                        const totalWithGst = subtotal + gst;
 
-                      return (
-                        <div
-                          key={p.key}
-                          className="p-4 rounded-xl border border-slate-200 bg-white shadow-2xs hover:border-navy/40 transition-all"
-                        >
-                          <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <span className="text-xl shrink-0">{ch?.icon || "💬"}</span>
-                              <div>
-                                <span className="text-sm font-black text-navy block truncate">
-                                  {PRODUCT_LABELS[p.key] || p.title}
-                                </span>
-                                <span className="text-[11px] text-slate-500 block">
-                                  Estimated: ₹ {subtotal.toLocaleString("en-IN")} + 18% GST
+                        return (
+                          <div
+                            key={p.key}
+                            className="p-4 rounded-2xl border border-slate-200 bg-white shadow-2xs hover:border-navy/40 hover:shadow-xs transition-all flex flex-col justify-between"
+                          >
+                            {/* Card Header: Real Logo + Channel Title + Total Pill */}
+                            <div>
+                              <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <ChannelLogo channelKey={p.key} className="w-8 h-8 rounded-lg shrink-0 shadow-2xs" />
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="text-xs sm:text-sm font-bold text-navy truncate block">
+                                        {ch?.shortName || PRODUCT_LABELS[p.key] || p.title}
+                                      </span>
+                                      <span className="text-[8px] font-black px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 uppercase tracking-wider shrink-0">
+                                        {ch?.badge || "PRO"}
+                                      </span>
+                                    </div>
+                                    <span className="text-[10px] text-slate-400 block truncate">
+                                      Est: ₹ {subtotal.toLocaleString("en-IN")} + 18% GST
+                                    </span>
+                                  </div>
+                                </div>
+                                <span className="text-xs font-black text-[#F2591F] shrink-0 bg-orange-50 px-2.5 py-1 rounded-lg border border-orange-200/60">
+                                  ₹ {totalWithGst.toLocaleString("en-IN")}
                                 </span>
                               </div>
-                            </div>
-                            <span className="text-sm font-black text-[#F2591F] shrink-0 bg-orange-50 px-3 py-1 rounded-lg border border-orange-200/60">
-                              Total: ₹ {totalWithGst.toLocaleString("en-IN")}
-                            </span>
-                          </div>
 
-                          <div className="grid grid-cols-2 gap-3">
-                            <div className="bg-slate-50/90 p-2.5 rounded-lg border border-slate-200/70">
-                              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-                                Volume / Count
-                              </label>
-                              <input
-                                type="text"
-                                value={currentVolume}
-                                onChange={(e) => updateProductQuickPricing(p.key, e.target.value, currentRate)}
-                                placeholder="e.g. 1 Lac or 50,000"
-                                className="w-full bg-transparent text-sm font-black text-navy outline-none placeholder:text-slate-400"
-                              />
+                              {/* Card Inputs: Volume & Rate */}
+                              <div className="grid grid-cols-2 gap-2.5">
+                                <div className="bg-slate-50/90 p-2.5 rounded-xl border border-slate-200/70">
+                                  <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                                    Volume / Count
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={currentVolume}
+                                    onChange={(e) => updateProductQuickPricing(p.key, e.target.value, currentRate)}
+                                    placeholder="e.g. 1 Lac"
+                                    className="w-full bg-transparent text-xs font-black text-navy outline-none placeholder:text-slate-400"
+                                  />
+                                  {/* Quick Volume Chips */}
+                                  <div className="flex items-center gap-1 mt-1.5 pt-1 border-t border-slate-200/50 overflow-x-auto">
+                                    {["25K", "50K", "1 Lac", "5 Lac"].map((chip) => (
+                                      <button
+                                        key={chip}
+                                        type="button"
+                                        onClick={() => updateProductQuickPricing(p.key, chip, currentRate)}
+                                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-all cursor-pointer ${
+                                          currentVolume.toLowerCase() === chip.toLowerCase()
+                                            ? "bg-navy text-white"
+                                            : "bg-white text-slate-600 hover:bg-slate-200/60 border border-slate-200/80"
+                                        }`}
+                                      >
+                                        {chip}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+
+                                <div className="bg-slate-50/90 p-2.5 rounded-xl border border-slate-200/70 flex flex-col justify-between">
+                                  <div>
+                                    <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                                      Rate (₹ / Unit)
+                                    </label>
+                                    <div className="flex items-center">
+                                      <span className="text-xs font-bold text-slate-400 mr-1">₹</span>
+                                      <input
+                                        type="text"
+                                        value={currentRate}
+                                        onChange={(e) => updateProductQuickPricing(p.key, currentVolume, e.target.value)}
+                                        placeholder="0.10"
+                                        className="w-full bg-transparent text-xs font-black text-navy outline-none placeholder:text-slate-400"
+                                      />
+                                    </div>
+                                  </div>
+                                  <div className="text-[10px] text-slate-400 mt-1.5 pt-1 border-t border-slate-200/50">
+                                    + 18% GST Applicable
+                                  </div>
+                                </div>
+                              </div>
                             </div>
-                            <div className="bg-slate-50/90 p-2.5 rounded-lg border border-slate-200/70">
-                              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-                                Rate (₹ / Unit)
-                              </label>
-                              <input
-                                type="text"
-                                value={currentRate}
-                                onChange={(e) => updateProductQuickPricing(p.key, currentVolume, e.target.value)}
-                                placeholder="e.g. 0.10"
-                                className="w-full bg-transparent text-sm font-black text-navy outline-none placeholder:text-slate-400"
-                              />
+
+                            {/* Card Bottom Breakdown */}
+                            <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-medium">
+                              <span>Subtotal: <strong className="text-navy font-bold">₹ {subtotal.toLocaleString("en-IN")}</strong></span>
+                              <span>GST: <strong className="text-slate-700">₹ {gst.toLocaleString("en-IN")}</strong></span>
                             </div>
                           </div>
+                        );
+                      })}
+                  </div>
 
-                          <div className="mt-2.5 flex items-center justify-between text-xs text-slate-500 font-semibold px-1">
-                            <span>Amount: ₹ <strong className="text-navy">{subtotal.toLocaleString("en-IN")}</strong></span>
-                            <span>+ 18% GST (₹ {gst.toLocaleString("en-IN")})</span>
-                          </div>
-                        </div>
-                      );
-                    })}
-
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-600">Grand Total (All Selected Channels):</span>
-                    <span className="text-base font-black text-navy">
-                      ₹ {grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
-                    </span>
+                  {/* Summary Bar */}
+                  <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-50 to-indigo-50/30 border border-slate-200/90 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="text-xs font-bold text-slate-700">
+                        {enabledCount} Communication Channels Configured
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-4 text-xs font-semibold">
+                      <span className="text-slate-500">
+                        Total Base: ₹ {(grandTotal / 1.18).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
+                      </span>
+                      <span className="text-slate-500">
+                        18% GST: ₹ {(grandTotal - grandTotal / 1.18).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
+                      </span>
+                      <span className="text-sm font-black text-navy bg-white px-3 py-1 rounded-xl border border-slate-200 shadow-2xs">
+                        Grand Total: ₹ {grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                      </span>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1010,8 +1062,9 @@ export function QuotationBuilder() {
                       .map((p) => (
                         <span
                           key={p.key}
-                          className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#0A1B3F]/5 text-navy border border-navy/15 flex items-center gap-1"
+                          className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-white text-navy border border-slate-200/90 shadow-2xs flex items-center gap-1.5"
                         >
+                          <ChannelLogo channelKey={p.key} className="w-4 h-4 shrink-0 rounded" />
                           <span>{PRODUCT_LABELS[p.key] || p.title}</span>
                         </span>
                       ))}
