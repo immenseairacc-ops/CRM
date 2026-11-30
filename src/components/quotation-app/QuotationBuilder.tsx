@@ -1267,8 +1267,8 @@ export function QuotationBuilder() {
               </div>
             </div>
 
-            {/* floating page navigator */}
-            <nav className="no-print absolute right-3 top-3 max-h-[70%] w-[150px] overflow-auto rounded-xl border border-brand-line bg-white/95 p-1.5 shadow-panel backdrop-blur">
+            {/* floating page navigator (desktop only so it never covers mobile A4 preview) */}
+            <nav className="no-print hidden xl:block absolute right-3 top-3 max-h-[70%] w-[150px] overflow-auto rounded-xl border border-brand-line bg-white/95 p-1.5 shadow-panel backdrop-blur">
               {pages.map((pg) => (
                 <button
                   key={pg.id}
