@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Download, ExternalLink, Loader2, Printer } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  Loader2,
+  Printer,
+  Sliders,
+  Sparkles,
+  Zap,
+} from "lucide-react";
 import { QuotationDocument } from "./QuotationDocument";
 import { PreviewFocusContext } from "./preview-focus";
 import { captureExactQuotationHtmlPdf } from "@/lib/pdfGenerator";
@@ -118,21 +128,151 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
   );
 }
 
+function parseVolumeToNumber(volStr: string): number {
+  if (!volStr) return 0;
+  const s = String(volStr).trim().toLowerCase();
+  if (s.includes("lac") || s.includes("lakh")) {
+    const num = parseFloat(s.replace(/[^0-9.]/g, "")) || 1;
+    return Math.round(num * 100000);
+  }
+  if (s.includes("cr") || s.includes("crore")) {
+    const num = parseFloat(s.replace(/[^0-9.]/g, "")) || 1;
+    return Math.round(num * 10000000);
+  }
+  if (s.endsWith("k")) {
+    const num = parseFloat(s.replace(/[^0-9.]/g, "")) || 1;
+    return Math.round(num * 1000);
+  }
+  if (s.endsWith("m")) {
+    const num = parseFloat(s.replace(/[^0-9.]/g, "")) || 1;
+    return Math.round(num * 1000000);
+  }
+  const clean = s.replace(/[^0-9.]/g, "");
+  return parseFloat(clean) || 0;
+}
+
+const AVAILABLE_CHANNELS: Array<{
+  key: string;
+  name: string;
+  badge: string;
+  icon: string;
+  desc: string;
+  defaultRate: string;
+  defaultVolume: string;
+}> = [
+  { key: "bulkSms", name: "Promotional Bulk SMS", badge: "SMS", icon: "💬", desc: "Outreach & marketing campaigns", defaultRate: "0.10", defaultVolume: "1 Lac" },
+  { key: "otpSms", name: "Transactional OTP SMS", badge: "OTP", icon: "🔑", desc: "24x7 instant OTP & service alerts", defaultRate: "0.12", defaultVolume: "1 Lac" },
+  { key: "metaWhatsapp", name: "WhatsApp Business API", badge: "WA", icon: "📱", desc: "Official Meta verified business messaging", defaultRate: "0.45", defaultVolume: "50,000" },
+  { key: "rcs", name: "RCS Business Messaging", badge: "RCS", icon: "⚡", desc: "Interactive cards & CTA buttons", defaultRate: "0.20", defaultVolume: "50,000" },
+  { key: "virtualWhatsapp", name: "Virtual WhatsApp", badge: "V-WA", icon: "🤖", desc: "Virtual number broadcasting & chatbots", defaultRate: "0.15", defaultVolume: "50,000" },
+  { key: "cpaas", name: "CPaaS Omni Platform", badge: "CPaaS", icon: "🌐", desc: "Unified SMS → RCS → WhatsApp panel", defaultRate: "0.20", defaultVolume: "1 Lac" },
+  { key: "ivr", name: "Cloud IVR Solutions", badge: "IVR", icon: "📞", desc: "Automated virtual call routing", defaultRate: "1.20", defaultVolume: "10,000" },
+  { key: "obd", name: "Outbound Voice (OBD)", badge: "OBD", icon: "🔊", desc: "Voice broadcasting & reminders", defaultRate: "0.30", defaultVolume: "50,000" },
+  { key: "email", name: "Transactional Email", badge: "Email", icon: "✉️", desc: "High-deliverability corporate email", defaultRate: "0.03", defaultVolume: "1 Lac" },
+  { key: "smpp", name: "SMPP Protocol Gateway", badge: "SMPP", icon: "🔌", desc: "High-speed direct telecom bind", defaultRate: "0.10", defaultVolume: "5 Lac" },
+  { key: "mca", name: "Missed Call Alert (MCA)", badge: "MCA", icon: "🔔", desc: "Instant customer callback verification", defaultRate: "0.15", defaultVolume: "25,000" },
+];
+
 type ZoomMode = number | "fit-width" | "fit-page";
 
 export function QuotationBuilder() {
   const [data, setData] = useState<Quotation>(defaultQuotation);
+  const [editorMode, setEditorMode] = useState<"simple" | "advanced">("simple");
   const [openKey, setOpenKey] = useState<string | null>("cpaas");
   const [highlight, setHighlight] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const [zoom, setZoom] = useState<ZoomMode>("fit-width");
   const [scale, setScale] = useState(1);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
-  const [mobileTab, setMobileTab] = useState<"editor" | "preview">("preview");
+  const [mobileTab, setMobileTab] = useState<"editor" | "preview">("editor");
 
   const scrollerRef = useRef<HTMLDivElement>(null);
   const editorRefs = useRef<Record<string, HTMLElement | null>>({});
   const glowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const toggleChannel = (key: string) => {
+    setData((d) => ({
+      ...d,
+      products: d.products.map((p) =>
+        p.key === key ? { ...p, enabled: !p.enabled } : p
+      ),
+    }));
+  };
+
+  const selectPreset = (preset: "sms_wa" | "all" | "clear") => {
+    setData((d) => ({
+      ...d,
+      products: d.products.map((p) => {
+        if (preset === "all") return { ...p, enabled: true };
+        if (preset === "clear") return { ...p, enabled: false };
+        if (preset === "sms_wa") {
+          return {
+            ...p,
+            enabled: p.key === "bulkSms" || p.key === "otpSms" || p.key === "metaWhatsapp",
+          };
+        }
+        return p;
+      }),
+    }));
+  };
+
+  const updateProductQuickPricing = (key: string, newVolume: string, newRate: string) => {
+    setData((d) => ({
+      ...d,
+      products: d.products.map((p) => {
+        if (p.key !== key) return p;
+        const volNum = parseVolumeToNumber(newVolume);
+        const rateNum = parseFloat(String(newRate).replace(/[^0-9.]/g, "")) || 0;
+        const subtotal = Math.round(volNum * rateNum);
+        const gst = Math.round(subtotal * 0.18);
+        const grand = subtotal + gst;
+
+        const rateFormatted = rateNum < 1 ? `${newRate} Paisa + GST` : `₹ ${newRate} + GST`;
+
+        const updatedTables = p.tables.map((t, idx) =>
+          idx === 0
+            ? {
+                ...t,
+                slabValue: newVolume,
+                rateValue: rateFormatted,
+              }
+            : t
+        );
+
+        const updatedEstimateBudget = p.estimateBudget
+          ? {
+              ...p.estimateBudget,
+              items: p.estimateBudget.items.map((it, idx) =>
+                idx === 0
+                  ? {
+                      ...it,
+                      volume: newVolume,
+                      rate: newRate,
+                      amount: subtotal.toLocaleString("en-IN"),
+                    }
+                  : it
+              ),
+              gst: gst.toLocaleString("en-IN"),
+              total: grand.toLocaleString("en-IN"),
+            }
+          : undefined;
+
+        const updatedPricing = {
+          ...p.pricing,
+          price: String(subtotal),
+          gst: "18",
+          total: String(grand),
+        };
+
+        return {
+          ...p,
+          tables: updatedTables,
+          estimateBudget: updatedEstimateBudget,
+          pricing: updatedPricing,
+        };
+      }),
+    }));
+  };
 
   const handleDownloadPdf = async () => {
     const filename = `Proposal_${(data.client.companyName || data.client.clientName || 'ImmenseAir').replace(/[^a-zA-Z0-9_-]/g, '_')}_${(data.client.proposalNumber || 'ISS').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
@@ -407,13 +547,319 @@ export function QuotationBuilder() {
       <div className="print-area-wrapper mx-auto grid max-w-[1600px] items-start gap-6 px-5 py-4 lg:py-6 lg:grid-cols-[440px_minmax(0,1fr)]">
         {/* -------- Editor -------- */}
         <div className={`no-print space-y-4 ${mobileTab === "editor" ? "block" : "hidden lg:block"}`}>
-          <Card
-            title="Client Information"
-            subtitle="Appears on the proposal cover page"
-            innerRef={setEditorRef("client")}
-            active={activeSection === "client"}
-            right={<EyeButton title="Preview cover page" onClick={() => focusPreview("client:name")} />}
-          >
+          {/* Mode Selector Pill Bar */}
+          <div className="flex items-center justify-between bg-white p-1.5 rounded-2xl border border-brand-line shadow-xs">
+            <button
+              type="button"
+              onClick={() => setEditorMode("simple")}
+              className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                editorMode === "simple"
+                  ? "bg-[#0A1B3F] text-white shadow-sm"
+                  : "text-slate-600 hover:text-navy hover:bg-slate-50"
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5 text-[#F2591F]" />
+              <span>Quick Wizard (Simple)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditorMode("advanced")}
+              className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                editorMode === "advanced"
+                  ? "bg-[#0A1B3F] text-white shadow-sm"
+                  : "text-slate-600 hover:text-navy hover:bg-slate-50"
+              }`}
+            >
+              <Sliders className="w-3.5 h-3.5 text-indigo-400" />
+              <span>⚙️ Advanced Customizer</span>
+            </button>
+          </div>
+
+          {editorMode === "simple" ? (
+            /* ========================================================
+               QUICK QUOTE WIZARD (CLEAN & SIMPLE 30-SECOND WORKFLOW)
+               ======================================================== */
+            <div className="space-y-4">
+              {/* Step 1: Client & Partner Details */}
+              <Card
+                title="1. Client & Partner Details"
+                subtitle="Who is this commercial proposal prepared for?"
+                innerRef={setEditorRef("client")}
+                active={activeSection === "client"}
+                right={<EyeButton title="Preview cover page" onClick={() => focusPreview("client:name")} />}
+              >
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field
+                    label="Company Name"
+                    value={data.client.companyName}
+                    onFocusPreview={() => focusPreview("client:company")}
+                    onChange={(v) => setData((d) => ({ ...d, client: { ...d.client, companyName: v } }))}
+                  />
+                  <Field
+                    label="Contact Person Name"
+                    value={data.client.clientName}
+                    onFocusPreview={() => focusPreview("client:name")}
+                    onChange={(v) => setData((d) => ({ ...d, client: { ...d.client, clientName: v } }))}
+                  />
+                  <Field
+                    label="Proposal Number"
+                    value={data.client.proposalNumber}
+                    onFocusPreview={() => focusPreview("client:proposal")}
+                    onChange={(v) => setData((d) => ({ ...d, client: { ...d.client, proposalNumber: v } }))}
+                  />
+                  <Field
+                    label="Date"
+                    value={data.client.date}
+                    onFocusPreview={() => focusPreview("client:date")}
+                    onChange={(v) => setData((d) => ({ ...d, client: { ...d.client, date: v } }))}
+                  />
+                </div>
+              </Card>
+
+              {/* Step 2: Select Communication Channels */}
+              <Card
+                title="2. Select Communication Channels"
+                subtitle="Tick only the services you want to propose to this client"
+                right={
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => selectPreset("sms_wa")}
+                      className="px-2 py-1 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-all cursor-pointer"
+                    >
+                      SMS + WA
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectPreset("all")}
+                      className="px-2 py-1 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all cursor-pointer"
+                    >
+                      All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectPreset("clear")}
+                      className="px-2 py-1 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 transition-all cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                }
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {AVAILABLE_CHANNELS.map((ch) => {
+                    const product = data.products.find((p) => p.key === ch.key);
+                    const isSelected = !!product?.enabled;
+                    return (
+                      <div
+                        key={ch.key}
+                        onClick={() => toggleChannel(ch.key)}
+                        className={`p-3 rounded-xl border transition-all cursor-pointer select-none flex items-start gap-2.5 ${
+                          isSelected
+                            ? "border-[#0A1B3F] bg-[#0A1B3F]/5 ring-2 ring-[#0A1B3F]/10 shadow-xs"
+                            : "border-slate-200 hover:border-slate-300 bg-white"
+                        }`}
+                      >
+                        <div className="pt-0.5">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            readOnly
+                            className="w-4 h-4 rounded text-[#0A1B3F] focus:ring-[#0A1B3F] cursor-pointer"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-sm">{ch.icon}</span>
+                            <span className="text-xs font-bold text-navy truncate">{ch.name}</span>
+                          </div>
+                          <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">{ch.desc}</p>
+                        </div>
+                        <span
+                          className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${
+                            isSelected ? "bg-[#0A1B3F] text-white" : "bg-slate-100 text-slate-500"
+                          }`}
+                        >
+                          {ch.badge}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
+
+              {/* Step 3: Set Volume & Pricing per Channel */}
+              <Card
+                title="3. Set Pricing & Count"
+                subtitle="Enter proposed volume and rate for each selected channel"
+              >
+                {enabledCount === 0 ? (
+                  <div className="text-center py-6 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                    <p className="text-xs font-bold text-slate-600">No channels selected</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Please tick at least one channel in Step 2 above to enter pricing.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {data.products
+                      .filter((p) => p.enabled)
+                      .map((p) => {
+                        const ch = AVAILABLE_CHANNELS.find((c) => c.key === p.key);
+                        const currentVolume =
+                          p.estimateBudget?.items[0]?.volume || p.tables[0]?.slabValue || "1 Lac";
+                        const currentRate =
+                          p.estimateBudget?.items[0]?.rate ||
+                          p.tables[0]?.rateValue?.replace(/[^0-9.]/g, "") ||
+                          "0.10";
+                        const volNum = parseVolumeToNumber(currentVolume);
+                        const rateNum = parseFloat(String(currentRate).replace(/[^0-9.]/g, "")) || 0;
+                        const subtotal = Math.round(volNum * rateNum);
+                        const gst = Math.round(subtotal * 0.18);
+                        const totalWithGst = subtotal + gst;
+
+                        return (
+                          <div
+                            key={p.key}
+                            className="p-3.5 rounded-xl border border-slate-200 bg-white shadow-2xs hover:border-indigo-300 transition-all"
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-slate-100">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="text-sm">{ch?.icon || "💬"}</span>
+                                <span className="text-xs font-bold text-navy truncate">
+                                  {PRODUCT_LABELS[p.key] || p.title}
+                                </span>
+                              </div>
+                              <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                                Active
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                              <div>
+                                <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                                  Volume / Count
+                                </span>
+                                <input
+                                  type="text"
+                                  value={currentVolume}
+                                  onChange={(e) => updateProductQuickPricing(p.key, e.target.value, currentRate)}
+                                  placeholder="e.g. 1 Lac or 50,000"
+                                  className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 text-xs font-bold text-navy outline-none focus:border-[#0A1B3F] focus:bg-white focus:ring-2 focus:ring-[#0A1B3F]/10"
+                                />
+                              </div>
+                              <div>
+                                <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                                  Rate (₹)
+                                </span>
+                                <input
+                                  type="text"
+                                  value={currentRate}
+                                  onChange={(e) => updateProductQuickPricing(p.key, currentVolume, e.target.value)}
+                                  placeholder="e.g. 0.10"
+                                  className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 text-xs font-bold text-navy outline-none focus:border-[#0A1B3F] focus:bg-white focus:ring-2 focus:ring-[#0A1B3F]/10"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600 font-medium">
+                              <span>
+                                Amount: ₹ <strong className="text-navy">{subtotal.toLocaleString("en-IN")}</strong> (+18% GST)
+                              </span>
+                              <span className="text-xs font-bold text-[#F2591F]">
+                                Total: ₹ {totalWithGst.toLocaleString("en-IN")}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+              </Card>
+
+              {/* Step 4: Account Manager Details */}
+              <Card
+                title="4. Account Manager Details"
+                subtitle="Pre-filled contact person shown on proposal footer & terms page"
+                innerRef={setEditorRef("manager")}
+                active={activeSection === "manager"}
+                right={<EyeButton title="Preview manager details" onClick={() => focusPreview("manager:card")} />}
+              >
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field
+                    label="Manager Name"
+                    value={data.manager.name}
+                    onFocusPreview={() => focusPreview("manager:card")}
+                    onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, name: v } }))}
+                  />
+                  <Field
+                    label="Designation"
+                    value={data.manager.designation}
+                    onFocusPreview={() => focusPreview("manager:card")}
+                    onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, designation: v } }))}
+                  />
+                  <Field
+                    label="Mobile Number"
+                    value={data.manager.mobile}
+                    onFocusPreview={() => focusPreview("manager:card")}
+                    onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, mobile: v } }))}
+                  />
+                  <Field
+                    label="Email Address"
+                    value={data.manager.email}
+                    onFocusPreview={() => focusPreview("manager:card")}
+                    onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, email: v } }))}
+                  />
+                </div>
+              </Card>
+
+              {/* Step 5: Primary Action Footer */}
+              <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-panel space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileTab("preview");
+                    goToPage("cover");
+                  }}
+                  className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                >
+                  <Sparkles className="w-4 h-4 text-emerald-200" />
+                  <span>Generate & View Quotation ({enabledCount} Channels)</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setEditorMode("advanced")}
+                  className="w-full py-2 text-center text-xs font-semibold text-slate-500 hover:text-navy transition-all cursor-pointer"
+                >
+                  Need to edit custom bullet points or detailed table blocks? Switch to Advanced Mode →
+                </button>
+              </div>
+            </div>
+          ) : (
+            /* ========================================================
+               ADVANCED CUSTOMIZER (GRANULAR EDITING MODE)
+               ======================================================== */
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-900">
+                <span>⚙️ Advanced Customizer Active</span>
+                <button
+                  type="button"
+                  onClick={() => setEditorMode("simple")}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-indigo-300 text-indigo-700 hover:bg-indigo-100 transition-all cursor-pointer font-bold"
+                >
+                  ← Back to Simple Wizard
+                </button>
+              </div>
+
+              <Card
+                title="Client Information"
+                subtitle="Appears on the proposal cover page"
+                innerRef={setEditorRef("client")}
+                active={activeSection === "client"}
+                right={<EyeButton title="Preview cover page" onClick={() => focusPreview("client:name")} />}
+              >
             <div className="grid gap-3 sm:grid-cols-2">
               <Field
                 label="Client Name"
@@ -1213,8 +1659,10 @@ export function QuotationBuilder() {
             </div>
           </Card>
         </div>
+      )}
+    </div>
 
-        {/* -------- Sticky live A4 preview -------- */}
+    {/* -------- Sticky live A4 preview -------- */}
         <div className={`min-w-0 lg:sticky lg:top-[76px] ${mobileTab === "preview" ? "block" : "hidden lg:block"}`}>
           <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-navy">Live A4 Preview ({pages.length} Pages)</h2>
