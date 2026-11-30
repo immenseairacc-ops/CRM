@@ -128,6 +128,7 @@ export function QuotationBuilder() {
   const [zoom, setZoom] = useState<ZoomMode>("fit-width");
   const [scale, setScale] = useState(1);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [mobileTab, setMobileTab] = useState<"editor" | "preview">("preview");
 
   const scrollerRef = useRef<HTMLDivElement>(null);
   const editorRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -213,11 +214,15 @@ export function QuotationBuilder() {
 
   const goToPage = useCallback((pageId: string) => {
     const scroller = scrollerRef.current;
-    const el = scroller?.querySelector<HTMLElement>(`#page-${CSS.escape(pageId)}`);
-    if (!scroller || !el) return;
-    const top =
-      el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-    scroller.scrollTo({ top: Math.max(0, top - 12), behavior: "smooth" });
+    const el = document.getElementById(`page-${pageId}`);
+    if (!el) return;
+    if (scroller && scroller.scrollHeight > scroller.clientHeight + 10) {
+      const top =
+        el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+      scroller.scrollTo({ top: Math.max(0, top - 12), behavior: "smooth" });
+    } else {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }, []);
 
   /* --------------- preview click -> open editor section --------------- */
@@ -299,9 +304,9 @@ export function QuotationBuilder() {
               <p className="truncate text-xs text-brand-ink/60">Quotation Management System</p>
             </div>
           </div>
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             {/* Font Style Switcher */}
-            <div className="flex items-center gap-1.5 rounded-lg border border-brand-line bg-white px-2.5 py-1.5 text-xs shadow-sm">
+            <div className="hidden md:flex items-center gap-1.5 rounded-lg border border-brand-line bg-white px-2.5 py-1.5 text-xs shadow-sm">
               <span className="font-semibold text-brand-ink/70 hidden sm:inline">Font:</span>
               <select
                 value={fontPreset}
@@ -368,9 +373,40 @@ export function QuotationBuilder() {
         </div>
       </header>
 
-      <div className="print-area-wrapper mx-auto grid max-w-[1600px] items-start gap-6 px-5 py-6 lg:grid-cols-[440px_minmax(0,1fr)]">
+      {/* Mobile Tab Switcher */}
+      <div className="no-print lg:hidden px-4 pt-3 pb-1 max-w-[1600px] mx-auto">
+        <div className="grid grid-cols-2 gap-2 bg-slate-200/80 p-1 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setMobileTab("preview")}
+            className={`py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              mobileTab === "preview"
+                ? "bg-white text-navy shadow-sm"
+                : "text-slate-600 hover:text-navy"
+            }`}
+          >
+            <span>👁️ Live Preview</span>
+            <span className="px-1.5 py-0.2 rounded-full bg-navy/10 text-navy text-[10px]">
+              {pages.length} Pages
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab("editor")}
+            className={`py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              mobileTab === "editor"
+                ? "bg-white text-navy shadow-sm"
+                : "text-slate-600 hover:text-navy"
+            }`}
+          >
+            <span>📝 Edit Proposal Data</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="print-area-wrapper mx-auto grid max-w-[1600px] items-start gap-6 px-5 py-4 lg:py-6 lg:grid-cols-[440px_minmax(0,1fr)]">
         {/* -------- Editor -------- */}
-        <div className="no-print space-y-4">
+        <div className={`no-print space-y-4 ${mobileTab === "editor" ? "block" : "hidden lg:block"}`}>
           <Card
             title="Client Information"
             subtitle="Appears on the proposal cover page"
@@ -1179,7 +1215,7 @@ export function QuotationBuilder() {
         </div>
 
         {/* -------- Sticky live A4 preview -------- */}
-        <div className="min-w-0 lg:sticky lg:top-[76px]">
+        <div className={`min-w-0 lg:sticky lg:top-[76px] ${mobileTab === "preview" ? "block" : "hidden lg:block"}`}>
           <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-navy">Live A4 Preview ({pages.length} Pages)</h2>
             <div className="flex items-center gap-1.5">
@@ -1219,7 +1255,7 @@ export function QuotationBuilder() {
             <div
               id="print-root"
               ref={scrollerRef}
-              className="preview-scroller overflow-auto rounded-2xl bg-brand-grey lg:h-[calc(100vh-140px)]"
+              className="preview-scroller overflow-auto rounded-2xl bg-brand-grey h-[74vh] lg:h-[calc(100vh-140px)] border border-slate-200/80 shadow-xs"
             >
               <div
                 className="page-scaler flex flex-col items-center gap-6 py-3"
