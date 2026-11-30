@@ -2216,7 +2216,7 @@ export function createInitialQuotationFromLead(
     channel: overrideChannel || lead.quotationChannel || lead.serviceInterest || 'Bulk SMS (DLT)',
     termsNotes:
       'Payment terms: 100% advance. Rates exclusive of GST. Validity: 15 days.',
-    managerName: managerOverride?.name || 'Rushikesh Limje',
+    managerName: managerOverride?.name || 'Wasim Hashmi',
     managerDesignation: managerOverride?.designation || 'Sales & Marketing Manager',
     managerPhone: managerOverride?.phone || '+91 9768566466',
     managerEmail: managerOverride?.email || 'sales@immenseair.in',
