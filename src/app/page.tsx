@@ -99,6 +99,7 @@ export default function CrmAppPage() {
   const [mobileHubOpen, setMobileHubOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [rolePickerOpen, setRolePickerOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [backupLogsOpen, setBackupLogsOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<any>(null);
   const [isStandalone, setIsStandalone] = useState(false);
@@ -866,16 +867,16 @@ export default function CrmAppPage() {
                 alt="Immense Air"
                 className="w-8 h-8 rounded-xl object-contain border border-slate-200/90 bg-white shadow-2xs p-0.5 shrink-0"
               />
-              <div className="flex flex-col min-w-0 leading-tight">
-                <span className="font-black text-xs tracking-tight text-[#0A1B3F] whitespace-nowrap">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="font-black text-xs sm:text-sm tracking-tight text-[#0A1B3F] whitespace-nowrap">
                   IMMENSE <span className="text-[#F2591F]">AIR</span>
                 </span>
-                <span className="text-[9px] font-extrabold text-[#F2591F] uppercase tracking-wider">
+                <span className="px-1.5 py-0.2 rounded-md bg-[#0A1B3F]/5 text-[#0A1B3F] text-[9px] font-black uppercase border border-[#0A1B3F]/10 shrink-0">
                   {ROLE_META[currentUser.role]?.short || currentUser.role}
                 </span>
               </div>
             </div>
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden lg:flex items-center gap-2">
               <CuteAgentAvatar size={28} />
               {/* Role badge hidden */}
               {currentUser.teamId && (
@@ -892,7 +893,7 @@ export default function CrmAppPage() {
           <div className="flex items-center gap-2">
             {/* Admin Quick View Switcher Pill (Admin only) */}
             {currentUser.role === 'ADMIN' && (
-              <div className="relative">
+              <div className="hidden lg:block relative">
                 <button
                   onClick={() => setRolePickerOpen((v) => !v)}
                   className="px-3 py-1.5 rounded-xl border border-slate-200 hover:border-indigo-300 bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5"
@@ -954,10 +955,10 @@ export default function CrmAppPage() {
               type="button"
               onClick={handleLogout}
               title="Sign Out / Logout"
-              className="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1.5 transition"
+              className="hidden lg:flex px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold items-center gap-1.5 transition"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Logout</span>
+              <span>Logout</span>
             </button>
 
             {/* Notification Bell */}
@@ -1057,7 +1058,7 @@ export default function CrmAppPage() {
               onClick={() => fetchState()}
               disabled={busy}
               title="Refresh data"
-              className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600"
+              className="hidden lg:flex p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600"
             >
               <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />
             </button>
@@ -1066,7 +1067,7 @@ export default function CrmAppPage() {
               <button
                 onClick={handleInstallApp}
                 title="Install Mobile App on Phone"
-                className="hidden sm:flex px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold items-center gap-1.5 transition shadow-2xs"
+                className="hidden lg:flex px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold items-center gap-1.5 transition shadow-2xs"
               >
                 <Smartphone className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Install App</span>
@@ -1077,7 +1078,7 @@ export default function CrmAppPage() {
             <button
               onClick={phoneNotifStatus === 'granted' ? handleTestPhoneNotification : handleEnablePhoneNotifications}
               title={phoneNotifStatus === 'granted' ? 'Phone alerts active (Click to test vibration & sound)' : 'Enable phone push alerts'}
-              className={`hidden md:flex px-2.5 py-1.5 rounded-xl border text-xs font-bold items-center gap-1.5 transition shadow-2xs ${
+              className={`hidden xl:flex px-2.5 py-1.5 rounded-xl border text-xs font-bold items-center gap-1.5 transition shadow-2xs ${
                 phoneNotifStatus === 'granted'
                   ? 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100'
                   : 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 animate-pulse'
@@ -1093,12 +1094,143 @@ export default function CrmAppPage() {
               <button
                 onClick={() => setBackupLogsOpen(true)}
                 title="Admin Backup & Audit Logs"
-                className="hidden md:flex px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold items-center gap-1.5 transition shadow-2xs"
+                className="hidden xl:flex px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold items-center gap-1.5 transition shadow-2xs"
               >
                 <Database className="w-3.5 h-3.5" />
                 <span>Backup & Logs</span>
               </button>
             )}
+
+            {/* User Avatar Circle / Profile Popover Trigger (Mobile & Desktop) */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setProfileMenuOpen((v) => !v)}
+                className="w-8 h-8 rounded-full bg-[#0A1B3F] hover:bg-[#11244D] text-white font-black text-xs flex items-center justify-center border-2 border-slate-200 hover:border-[#F2591F] transition shadow-2xs active:scale-95 shrink-0"
+                title={`${currentUser.name} — Profile & Quick Settings`}
+              >
+                {currentUser.avatar || currentUser.name.slice(0, 2).toUpperCase()}
+              </button>
+
+              {profileMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setProfileMenuOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50 overflow-hidden space-y-3">
+                    {/* User Info Header */}
+                    <div className="p-3 rounded-xl bg-gradient-to-br from-[#0A1B3F] to-[#1E293B] text-white flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-white text-[#0A1B3F] font-black text-sm flex items-center justify-center shrink-0 shadow-sm">
+                        {currentUser.avatar || currentUser.name.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-bold truncate">{currentUser.name}</div>
+                        <div className="text-[11px] text-slate-300 truncate">{currentUser.mailConfig?.email || currentUser.email}</div>
+                        <div className="mt-1 flex items-center gap-1.5">
+                          <span className="px-2 py-0.2 rounded-md bg-[#F2591F] text-white text-[9px] font-black uppercase">
+                            {ROLE_META[currentUser.role]?.short || currentUser.role}
+                          </span>
+                          <span className="text-[10px] text-slate-300 truncate">{currentUser.department}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Quick Setting Actions */}
+                    <div className="space-y-1 text-xs">
+                      {currentUser.role === 'ADMIN' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            setRolePickerOpen(true);
+                          }}
+                          className="w-full text-left p-2.5 rounded-xl hover:bg-slate-100 flex items-center justify-between text-slate-800 font-semibold transition"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                            <span>Switch Role / User ({ROLE_META[currentUser.role]?.short})</span>
+                          </div>
+                          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                        </button>
+                      )}
+
+                      {!isStandalone && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            handleInstallApp();
+                          }}
+                          className="w-full text-left p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold flex items-center gap-2.5 transition"
+                        >
+                          <Smartphone className="w-4 h-4 text-emerald-600" />
+                          <span>Install Mobile App on Phone</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          fetchState();
+                        }}
+                        disabled={busy}
+                        className="w-full text-left p-2.5 rounded-xl hover:bg-slate-100 flex items-center justify-between text-slate-800 font-semibold transition"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <RefreshCw className={`w-4 h-4 text-slate-600 ${busy ? 'animate-spin' : ''}`} />
+                          <span>Refresh CRM Workspace</span>
+                        </div>
+                        <span className="text-[10px] text-slate-400 font-mono">Live Sync</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (phoneNotifStatus === 'granted') {
+                            handleTestPhoneNotification();
+                          } else {
+                            handleEnablePhoneNotifications();
+                          }
+                        }}
+                        className="w-full text-left p-2.5 rounded-xl hover:bg-slate-100 flex items-center gap-2.5 text-slate-800 font-semibold transition"
+                      >
+                        <BellRing className="w-4 h-4 text-[#F2591F]" />
+                        <span>{phoneNotifStatus === 'granted' ? 'Test Push Alert (Vibrate)' : 'Enable Phone Alerts'}</span>
+                      </button>
+
+                      {currentUser?.role === 'ADMIN' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            setBackupLogsOpen(true);
+                          }}
+                          className="w-full text-left p-2.5 rounded-xl hover:bg-slate-100 flex items-center gap-2.5 text-slate-800 font-semibold transition"
+                        >
+                          <Database className="w-4 h-4 text-indigo-600" />
+                          <span>Admin Backup & Audit Logs</span>
+                        </button>
+                      )}
+
+                      <div className="pt-2 border-t border-slate-100">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            handleLogout();
+                          }}
+                          className="w-full p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold flex items-center gap-2.5 transition"
+                        >
+                          <LogOut className="w-4 h-4 text-rose-600" />
+                          <span>Logout of CRM</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </header>
 

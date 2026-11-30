@@ -1395,101 +1395,113 @@ export function OverviewSection({
 
   return (
     <div className="space-y-4">
-      {/* Subtle Workspace Greeting Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
-        <div>
-          <h1 className="text-lg font-bold text-slate-900">
-            {ROLE_META[role].label} Dashboard — {currentUser.name}
-          </h1>
-          <p className="text-xs text-slate-500">{ROLE_META[role].desc}</p>
-        </div>
-        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+      {/* RailOne-Inspired Executive Hero Workspace Card */}
+      <div className="relative rounded-3xl bg-gradient-to-br from-[#0A1B3F] via-[#11244D] to-[#1E293B] text-white p-5 sm:p-6 shadow-xl border border-white/10 overflow-hidden">
+        {/* Ambient Orange & Sky Glow Accents */}
+        <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-[#F2591F]/20 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-10 -left-10 w-48 h-48 rounded-full bg-sky-500/15 blur-2xl pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
+                <span>Welcome back, {currentUser.name.split(' ')[0]}</span>
+                <span className="text-xl">👋</span>
+              </h1>
+            </div>
+            <div className="flex items-center gap-2 mt-1 text-xs text-slate-300 flex-wrap">
+              <span className="font-semibold text-slate-200">{ROLE_META[role].label} Workspace</span>
+              <span className="text-slate-400">•</span>
+              <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20 text-[11px]">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Live Synced
+              </span>
+            </div>
+          </div>
+
           {(role === 'ADMIN' || role === 'ACCOUNT_MANAGER' || role === 'BILLING') && (
             <button
+              type="button"
               onClick={() => setShowEodModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-full text-xs font-bold shadow-sm transition"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 active:scale-95 text-white rounded-xl text-xs font-bold border border-white/15 backdrop-blur-md shadow-sm transition self-start md:self-auto shrink-0"
               title="Open End of Day (EOD) Operations & Accounts Report"
             >
-              <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
-              EOD Daily Report
+              <TrendingUp className="w-3.5 h-3.5 text-[#F2591F]" />
+              <span>EOD Daily Report →</span>
             </button>
           )}
-          <span className="text-[11px] font-medium text-slate-500 bg-white border border-slate-200 px-3 py-1 rounded-full">
-            Live Workspace • Auto-syncing every 5s
-          </span>
-        </div>
-      </div>
-
-      {/* Date Horizon Filter Strip (Defaults to TODAY) */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-sm">
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <span className="flex h-2.5 w-2.5 relative">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-          </span>
-          <span className="text-xs font-bold text-slate-800">
-            Dashboard View:
-          </span>
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-            {dashboardDateRange === 'TODAY' && '⚡ Aaj Ka Live Data (Today)'}
-            {dashboardDateRange === 'YESTERDAY' && '📅 Kal Ka Data (Yesterday)'}
-            {dashboardDateRange === 'THIS_WEEK' && '📅 Is Hafte Ka Data (This Week)'}
-            {dashboardDateRange === 'THIS_MONTH' && '📅 Is Mahine Ka Data (This Month)'}
-            {dashboardDateRange === 'ALL_TIME' && '🌐 All Time (Overall Total Data)'}
-          </span>
         </div>
 
-        <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl text-xs font-medium self-start md:self-auto overflow-x-auto max-w-full">
-          <button
-            onClick={() => setDashboardDateRange('TODAY')}
-            className={`px-3 py-1.5 rounded-lg transition-all font-semibold shrink-0 ${
-              dashboardDateRange === 'TODAY'
-                ? 'bg-emerald-600 text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-            }`}
-          >
-            ⚡ Today (Aaj)
-          </button>
-          <button
-            onClick={() => setDashboardDateRange('YESTERDAY')}
-            className={`px-3 py-1.5 rounded-lg transition-all shrink-0 ${
-              dashboardDateRange === 'YESTERDAY'
-                ? 'bg-indigo-600 text-white shadow-sm font-semibold'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-            }`}
-          >
-            Yesterday (Kal)
-          </button>
-          <button
-            onClick={() => setDashboardDateRange('THIS_WEEK')}
-            className={`px-3 py-1.5 rounded-lg transition-all shrink-0 ${
-              dashboardDateRange === 'THIS_WEEK'
-                ? 'bg-indigo-600 text-white shadow-sm font-semibold'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-            }`}
-          >
-            This Week
-          </button>
-          <button
-            onClick={() => setDashboardDateRange('THIS_MONTH')}
-            className={`px-3 py-1.5 rounded-lg transition-all shrink-0 ${
-              dashboardDateRange === 'THIS_MONTH'
-                ? 'bg-indigo-600 text-white shadow-sm font-semibold'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-            }`}
-          >
-            This Month
-          </button>
-          <button
-            onClick={() => setDashboardDateRange('ALL_TIME')}
-            className={`px-3 py-1.5 rounded-lg transition-all shrink-0 ${
-              dashboardDateRange === 'ALL_TIME'
-                ? 'bg-slate-800 text-white shadow-sm font-semibold'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-            }`}
-          >
-            All Time
-          </button>
+        {/* Integrated Sleek Date Horizon Floating Pill Bar */}
+        <div className="relative z-10 mt-4 pt-4 border-t border-white/10 flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1 bg-black/25 backdrop-blur-md p-1 rounded-xl border border-white/10 text-xs font-medium overflow-x-auto max-w-full no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setDashboardDateRange('TODAY')}
+              className={`px-3 py-1.5 rounded-lg transition-all text-xs font-bold shrink-0 ${
+                dashboardDateRange === 'TODAY'
+                  ? 'bg-[#F2591F] text-white shadow-md shadow-[#F2591F]/30'
+                  : 'text-slate-300 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              onClick={() => setDashboardDateRange('YESTERDAY')}
+              className={`px-3 py-1.5 rounded-lg transition-all text-xs font-bold shrink-0 ${
+                dashboardDateRange === 'YESTERDAY'
+                  ? 'bg-[#F2591F] text-white shadow-md shadow-[#F2591F]/30'
+                  : 'text-slate-300 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              Yesterday
+            </button>
+            <button
+              type="button"
+              onClick={() => setDashboardDateRange('THIS_WEEK')}
+              className={`px-3 py-1.5 rounded-lg transition-all text-xs font-bold shrink-0 ${
+                dashboardDateRange === 'THIS_WEEK'
+                  ? 'bg-[#F2591F] text-white shadow-md shadow-[#F2591F]/30'
+                  : 'text-slate-300 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              This Week
+            </button>
+            <button
+              type="button"
+              onClick={() => setDashboardDateRange('THIS_MONTH')}
+              className={`px-3 py-1.5 rounded-lg transition-all text-xs font-bold shrink-0 ${
+                dashboardDateRange === 'THIS_MONTH'
+                  ? 'bg-[#F2591F] text-white shadow-md shadow-[#F2591F]/30'
+                  : 'text-slate-300 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              This Month
+            </button>
+            <button
+              type="button"
+              onClick={() => setDashboardDateRange('ALL_TIME')}
+              className={`px-3 py-1.5 rounded-lg transition-all text-xs font-bold shrink-0 ${
+                dashboardDateRange === 'ALL_TIME'
+                  ? 'bg-[#F2591F] text-white shadow-md shadow-[#F2591F]/30'
+                  : 'text-slate-300 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              All Time
+            </button>
+          </div>
+
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-slate-300 font-semibold">
+            <span>Viewing:</span>
+            <span className="text-white font-bold underline decoration-[#F2591F] underline-offset-4">
+              {dashboardDateRange === 'TODAY' && '⚡ Aaj Ka Live Data (Today)'}
+              {dashboardDateRange === 'YESTERDAY' && '📅 Yesterday'}
+              {dashboardDateRange === 'THIS_WEEK' && '📅 This Week'}
+              {dashboardDateRange === 'THIS_MONTH' && '📅 This Month'}
+              {dashboardDateRange === 'ALL_TIME' && '🌐 All Time Data'}
+            </span>
+          </div>
         </div>
       </div>
 
