@@ -156,23 +156,25 @@ function parseVolumeToNumber(volStr: string): number {
 const AVAILABLE_CHANNELS: Array<{
   key: string;
   name: string;
+  shortName: string;
   badge: string;
   icon: string;
+  color: string;
   desc: string;
   defaultRate: string;
   defaultVolume: string;
 }> = [
-  { key: "bulkSms", name: "Promotional Bulk SMS", badge: "SMS", icon: "💬", desc: "Outreach & marketing campaigns", defaultRate: "0.10", defaultVolume: "1 Lac" },
-  { key: "otpSms", name: "Transactional OTP SMS", badge: "OTP", icon: "🔑", desc: "24x7 instant OTP & service alerts", defaultRate: "0.12", defaultVolume: "1 Lac" },
-  { key: "metaWhatsapp", name: "WhatsApp Business API", badge: "WA", icon: "📱", desc: "Official Meta verified business messaging", defaultRate: "0.45", defaultVolume: "50,000" },
-  { key: "rcs", name: "RCS Business Messaging", badge: "RCS", icon: "⚡", desc: "Interactive cards & CTA buttons", defaultRate: "0.20", defaultVolume: "50,000" },
-  { key: "virtualWhatsapp", name: "Virtual WhatsApp", badge: "V-WA", icon: "🤖", desc: "Virtual number broadcasting & chatbots", defaultRate: "0.15", defaultVolume: "50,000" },
-  { key: "cpaas", name: "CPaaS Omni Platform", badge: "CPaaS", icon: "🌐", desc: "Unified SMS → RCS → WhatsApp panel", defaultRate: "0.20", defaultVolume: "1 Lac" },
-  { key: "ivr", name: "Cloud IVR Solutions", badge: "IVR", icon: "📞", desc: "Automated virtual call routing", defaultRate: "1.20", defaultVolume: "10,000" },
-  { key: "obd", name: "Outbound Voice (OBD)", badge: "OBD", icon: "🔊", desc: "Voice broadcasting & reminders", defaultRate: "0.30", defaultVolume: "50,000" },
-  { key: "email", name: "Transactional Email", badge: "Email", icon: "✉️", desc: "High-deliverability corporate email", defaultRate: "0.03", defaultVolume: "1 Lac" },
-  { key: "smpp", name: "SMPP Protocol Gateway", badge: "SMPP", icon: "🔌", desc: "High-speed direct telecom bind", defaultRate: "0.10", defaultVolume: "5 Lac" },
-  { key: "mca", name: "Missed Call Alert (MCA)", badge: "MCA", icon: "🔔", desc: "Instant customer callback verification", defaultRate: "0.15", defaultVolume: "25,000" },
+  { key: "bulkSms", name: "Promotional Bulk SMS", shortName: "Bulk SMS", badge: "SMS", icon: "💬", color: "from-blue-500/15 to-indigo-500/15 border-blue-200/60", desc: "Outreach & campaigns", defaultRate: "0.10", defaultVolume: "1 Lac" },
+  { key: "otpSms", name: "Transactional OTP SMS", shortName: "OTP SMS", badge: "OTP", icon: "🔑", color: "from-amber-500/15 to-orange-500/15 border-amber-200/60", desc: "24x7 instant OTP", defaultRate: "0.12", defaultVolume: "1 Lac" },
+  { key: "metaWhatsapp", name: "WhatsApp Business API", shortName: "WhatsApp API", badge: "WA", icon: "📱", color: "from-emerald-500/15 to-green-500/15 border-emerald-200/60", desc: "Meta verified API", defaultRate: "0.45", defaultVolume: "50,000" },
+  { key: "rcs", name: "RCS Business Messaging", shortName: "RCS Messaging", badge: "RCS", icon: "⚡", color: "from-sky-500/15 to-blue-500/15 border-sky-200/60", desc: "Interactive cards", defaultRate: "0.20", defaultVolume: "50,000" },
+  { key: "virtualWhatsapp", name: "Virtual WhatsApp", shortName: "Virtual WA", badge: "V-WA", icon: "🤖", color: "from-teal-500/15 to-emerald-500/15 border-teal-200/60", desc: "Virtual broadcasting", defaultRate: "0.15", defaultVolume: "50,000" },
+  { key: "cpaas", name: "CPaaS Omni Platform", shortName: "CPaaS Omni", badge: "CPaaS", icon: "🌐", color: "from-purple-500/15 to-indigo-500/15 border-purple-200/60", desc: "Unified SMS/WA panel", defaultRate: "0.20", defaultVolume: "1 Lac" },
+  { key: "ivr", name: "Cloud IVR Solutions", shortName: "Cloud IVR", badge: "IVR", icon: "📞", color: "from-rose-500/15 to-pink-500/15 border-rose-200/60", desc: "Automated routing", defaultRate: "1.20", defaultVolume: "10,000" },
+  { key: "obd", name: "Outbound Voice (OBD)", shortName: "OBD Voice", badge: "OBD", icon: "🔊", color: "from-orange-500/15 to-red-500/15 border-orange-200/60", desc: "Voice broadcasting", defaultRate: "0.30", defaultVolume: "50,000" },
+  { key: "email", name: "Transactional Email", shortName: "Email Gateway", badge: "Email", icon: "✉️", color: "from-cyan-500/15 to-blue-500/15 border-cyan-200/60", desc: "High deliverability", defaultRate: "0.03", defaultVolume: "1 Lac" },
+  { key: "smpp", name: "SMPP Protocol Gateway", shortName: "SMPP Gateway", badge: "SMPP", icon: "🔌", color: "from-slate-500/15 to-zinc-500/15 border-slate-200/60", desc: "Direct telecom bind", defaultRate: "0.10", defaultVolume: "5 Lac" },
+  { key: "mca", name: "Missed Call Alert (MCA)", shortName: "Missed Call Alert", badge: "MCA", icon: "🔔", color: "from-yellow-500/15 to-amber-500/15 border-yellow-200/60", desc: "Callback verification", defaultRate: "0.15", defaultVolume: "25,000" },
 ];
 
 const WIZARD_STEPS = [
@@ -686,7 +688,8 @@ export function QuotationBuilder() {
                 </div>
               }
             >
-              <div className="space-y-2.5">
+              {/* App-style Grid (Compact & Clean) */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
                 {AVAILABLE_CHANNELS.map((ch) => {
                   const product = data.products.find((p) => p.key === ch.key);
                   const isSelected = !!product?.enabled;
@@ -694,35 +697,53 @@ export function QuotationBuilder() {
                     <div
                       key={ch.key}
                       onClick={() => toggleChannel(ch.key)}
-                      className={`p-3.5 rounded-xl border transition-all cursor-pointer select-none flex items-center justify-between gap-3 ${
+                      className={`group relative p-3 rounded-2xl border transition-all duration-200 cursor-pointer select-none flex flex-col justify-between ${
                         isSelected
-                          ? "border-navy bg-navy/5 ring-1 ring-navy/20 shadow-xs"
-                          : "border-slate-200/90 hover:border-slate-300 bg-white hover:bg-slate-50/60"
+                          ? "border-navy bg-navy/[0.04] ring-2 ring-navy/20 shadow-xs"
+                          : "border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50/70 shadow-2xs hover:shadow-xs"
                       }`}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
+                      {/* Top: App Icon + Circular Check Indicator */}
+                      <div className="flex items-start justify-between gap-2 mb-2.5">
                         <div
-                          className={`w-5 h-5 rounded-md flex items-center justify-center transition-all shrink-0 ${
-                            isSelected ? "bg-navy text-white" : "border-2 border-slate-300 bg-white"
+                          className={`w-10 h-10 rounded-xl bg-gradient-to-br ${ch.color} flex items-center justify-center text-xl shadow-xs transition-transform group-hover:scale-105 border`}
+                        >
+                          <span>{ch.icon}</span>
+                        </div>
+                        <div
+                          className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${
+                            isSelected
+                              ? "bg-navy text-white shadow-xs"
+                              : "border-2 border-slate-300 bg-white group-hover:border-slate-400"
                           }`}
                         >
-                          {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                        </div>
-                        <span className="text-xl shrink-0">{ch.icon}</span>
-                        <div className="min-w-0">
-                          <span className={`text-sm font-bold block ${isSelected ? "text-navy" : "text-slate-800"}`}>
-                            {ch.name}
-                          </span>
-                          <span className="text-xs text-slate-500 block truncate">{ch.desc}</span>
+                          {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                         </div>
                       </div>
-                      <span
-                        className={`text-[10px] font-black px-2.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${
-                          isSelected ? "bg-navy text-white" : "bg-slate-100 text-slate-500"
-                        }`}
-                      >
-                        {ch.badge}
-                      </span>
+
+                      {/* Middle: App Title & Badge */}
+                      <div className="min-w-0">
+                        <div className="flex items-center justify-between gap-1 mb-0.5">
+                          <span
+                            className={`text-xs sm:text-sm font-bold truncate block ${
+                              isSelected ? "text-navy font-extrabold" : "text-slate-800"
+                            }`}
+                            title={ch.name}
+                          >
+                            {ch.shortName || ch.name}
+                          </span>
+                          <span
+                            className={`text-[8px] font-black px-1.5 py-0.2 rounded uppercase tracking-wider shrink-0 ${
+                              isSelected ? "bg-navy text-white" : "bg-slate-100 text-slate-500"
+                            }`}
+                          >
+                            {ch.badge}
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-slate-500 truncate block">
+                          {ch.desc}
+                        </span>
+                      </div>
                     </div>
                   );
                 })}
