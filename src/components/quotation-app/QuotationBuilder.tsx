@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { Download, ExternalLink, Loader2, Printer } from "lucide-react";
 import { QuotationDocument } from "./QuotationDocument";
 import { PreviewFocusContext } from "./preview-focus";
+import { captureExactQuotationHtmlPdf } from "@/lib/pdfGenerator";
 import {
   PRODUCT_LABELS,
   computeTotal,
@@ -126,10 +127,37 @@ export function QuotationBuilder() {
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const [zoom, setZoom] = useState<ZoomMode>("fit-width");
   const [scale, setScale] = useState(1);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   const scrollerRef = useRef<HTMLDivElement>(null);
   const editorRefs = useRef<Record<string, HTMLElement | null>>({});
   const glowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleDownloadPdf = async () => {
+    const filename = `Proposal_${(data.client.companyName || data.client.clientName || 'ImmenseAir').replace(/[^a-zA-Z0-9_-]/g, '_')}_${(data.client.proposalNumber || 'ISS').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+    const root = document.getElementById('print-root');
+    if (!root) {
+      window.print();
+      return;
+    }
+    try {
+      setDownloadingPdf(true);
+      const { blob } = await captureExactQuotationHtmlPdf(root);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.warn('captureExactQuotationHtmlPdf failed, using browser print fallback:', err);
+      window.print();
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   useEffect(() => {
     setData((d) =>
@@ -310,10 +338,31 @@ export function QuotationBuilder() {
             </a>
             <button
               type="button"
-              onClick={() => window.print()}
-              className="rounded-lg bg-navy px-5 py-2.5 text-sm font-semibold text-white shadow-panel transition-all hover:bg-navy-deep active:scale-[0.98]"
+              onClick={handleDownloadPdf}
+              disabled={downloadingPdf}
+              className="rounded-lg bg-emerald-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-panel transition-all hover:bg-emerald-500 active:scale-[0.98] flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              title="Download all 13 pages as high-quality PDF document"
             >
-              Generate PDF
+              {downloadingPdf ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Creating PDF...</span>
+                </>
+              ) : (
+                <>
+                  <Download className="w-4 h-4" />
+                  <span>Download PDF</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="rounded-lg bg-navy px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-panel transition-all hover:bg-navy-deep active:scale-[0.98] flex items-center gap-1.5 cursor-pointer"
+              title="Print all pages or save via browser print"
+            >
+              <Printer className="w-4 h-4" />
+              <span className="hidden sm:inline">Print</span>
             </button>
           </div>
         </div>
@@ -1132,7 +1181,7 @@ export function QuotationBuilder() {
         {/* -------- Sticky live A4 preview -------- */}
         <div className="min-w-0 lg:sticky lg:top-[76px]">
           <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold text-navy">Live A4 Preview</h2>
+            <h2 className="text-sm font-semibold text-navy">Live A4 Preview ({pages.length} Pages)</h2>
             <div className="flex items-center gap-1.5">
               {([50, 75, 100] as const).map((z) => (
                 <ZoomBtn key={z} active={zoom === z / 100} onClick={() => setZoom(z / 100)}>
@@ -1146,6 +1195,24 @@ export function QuotationBuilder() {
                 Fit Page
               </ZoomBtn>
             </div>
+          </div>
+
+          {/* Quick Page Jump Pills Bar */}
+          <div className="no-print mb-3 flex items-center gap-1.5 overflow-x-auto pb-1.5 scrollbar-thin">
+            <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider shrink-0 mr-1">
+              JUMP TO:
+            </span>
+            {pages.map((pg, idx) => (
+              <button
+                key={pg.id}
+                type="button"
+                onClick={() => goToPage(pg.id)}
+                className="px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-navy hover:border-navy/30 flex items-center gap-1 shadow-2xs shrink-0 cursor-pointer active:scale-95"
+              >
+                <span className="text-[10px] text-[#f2591f] font-bold">{idx + 1}.</span>
+                <span>{pg.label}</span>
+              </button>
+            ))}
           </div>
 
           <div className="relative">
