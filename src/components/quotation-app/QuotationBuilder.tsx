@@ -1368,21 +1368,45 @@ export function QuotationBuilder() {
                 </div>
 
                 <div className="pt-2">
-                  <span className="text-[10px] font-bold text-slate-400 block uppercase mb-1.5">
-                    Included Channels ({enabledCount})
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block">
+                      Included Channels ({enabledCount})
+                    </span>
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      Active In Proposal
+                    </span>
+                  </div>
+
+                  {/* Aligned Grid for Included Channels with Logo, Name & Description */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                     {data.products
                       .filter((p) => p.enabled)
-                      .map((p) => (
-                        <span
-                          key={p.key}
-                          className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-white text-navy border border-slate-200/90 shadow-2xs flex items-center gap-1.5"
-                        >
-                          <ChannelLogo channelKey={p.key} className="w-4 h-4 shrink-0 rounded" />
-                          <span>{PRODUCT_LABELS[p.key] || p.title}</span>
-                        </span>
-                      ))}
+                      .map((p) => {
+                        const ch = AVAILABLE_CHANNELS.find((c) => c.key === p.key);
+                        return (
+                          <div
+                            key={p.key}
+                            className="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50/90 border border-slate-200/80 hover:bg-white hover:border-navy/30 transition-all shadow-2xs"
+                          >
+                            <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center shrink-0">
+                              <ChannelLogo channelKey={p.key} className="w-5 h-5 rounded" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-[11px] font-bold text-navy truncate block">
+                                  {ch?.shortName || PRODUCT_LABELS[p.key] || p.title}
+                                </span>
+                                <span className="text-[8px] font-black px-1.5 py-0.2 rounded bg-slate-200/70 text-slate-600 uppercase tracking-wider shrink-0">
+                                  {ch?.badge || "PRO"}
+                                </span>
+                              </div>
+                              <span className="text-[9px] text-slate-400 block truncate">
+                                {ch?.desc || "Active communication service"}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
                   </div>
                 </div>
               </div>
