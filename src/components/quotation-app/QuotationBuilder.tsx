@@ -190,7 +190,7 @@ const AVAILABLE_CHANNELS: Array<{
 const WIZARD_STEPS = [
   { num: 1, title: "Client Details", desc: "Company & Person" },
   { num: 2, title: "Channels", desc: "Select Services" },
-  { num: 3, title: "Pricing & Count", desc: "Volume & Rates" },
+  { num: 3, title: "Pricing & Count", desc: "Count & Rates" },
   { num: 4, title: "Account Manager", desc: "Wasim Hashmi" },
   { num: 5, title: "Quotation Preview", desc: "Ready to Download" },
 ];
@@ -1062,7 +1062,7 @@ export function QuotationBuilder() {
           {wizardStep === 3 && (
             <Card
               title="3. Set Pricing & Count"
-              subtitle="Enter proposed volume and rate for each selected communication channel"
+              subtitle="Enter proposed count and rate for each selected communication channel"
               right={
                 <span className="text-xs font-black text-navy bg-slate-100 px-3 py-1 rounded-full">
                   {enabledCount} Channels Selected
@@ -1132,21 +1132,34 @@ export function QuotationBuilder() {
                                 </span>
                               </div>
 
-                              {/* Card Inputs: Volume & Rate */}
+                              {/* Card Inputs: Count & Rate */}
                               <div className="grid grid-cols-2 gap-2.5">
-                                <div className="bg-slate-50/90 p-2.5 rounded-xl border border-slate-200/70">
-                                  <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-                                    Volume / Count
-                                  </label>
-                                  <input
-                                    type="text"
-                                    value={currentVolume}
-                                    onChange={(e) => updateProductQuickPricing(p.key, e.target.value, currentRate)}
-                                    placeholder="e.g. 1 Lac"
-                                    className="w-full bg-transparent text-xs font-black text-navy outline-none placeholder:text-slate-400"
-                                  />
-                                  {/* Quick Volume Chips */}
-                                  <div className="flex items-center gap-1 mt-1.5 pt-1 border-t border-slate-200/50 overflow-x-auto">
+                                {/* Highlighted COUNT Input Container */}
+                                <div className="bg-gradient-to-br from-orange-50/80 via-amber-50/40 to-white p-2.5 rounded-xl border-2 border-orange-300/90 shadow-2xs hover:border-[#F2591F] transition-all ring-2 ring-orange-200/40 flex flex-col justify-between">
+                                  <div>
+                                    <div className="flex items-center justify-between mb-1.5">
+                                      <label className="text-[10px] font-black uppercase tracking-wider text-orange-950 flex items-center gap-1">
+                                        <span>COUNT</span>
+                                      </label>
+                                      <span className="text-[9px] font-black text-orange-700 bg-orange-100 px-1.5 py-0.5 rounded border border-orange-200/80 animate-pulse">
+                                        ✏️ Add Count
+                                      </span>
+                                    </div>
+                                    <div className="relative flex items-center rounded-lg border-2 border-orange-300 bg-white px-2.5 py-1.5 shadow-xs focus-within:border-[#F2591F] focus-within:ring-2 focus-within:ring-orange-400/25 transition-all">
+                                      <span className="text-orange-500 font-black text-xs mr-1.5 select-none">#</span>
+                                      <input
+                                        type="text"
+                                        value={currentVolume}
+                                        onChange={(e) => updateProductQuickPricing(p.key, e.target.value, currentRate)}
+                                        placeholder="Enter count (e.g. 1 Lac)"
+                                        className="w-full bg-transparent text-xs font-black text-navy outline-none placeholder:text-slate-400"
+                                      />
+                                    </div>
+                                  </div>
+
+                                  {/* Quick Count Chips */}
+                                  <div className="flex items-center gap-1 mt-2 pt-1.5 border-t border-orange-200/60 overflow-x-auto">
+                                    <span className="text-[8px] font-extrabold uppercase text-orange-600/80 shrink-0">Quick:</span>
                                     {["25K", "50K", "1 Lac", "5 Lac"].map((chip) => (
                                       <button
                                         key={chip}
@@ -1154,8 +1167,8 @@ export function QuotationBuilder() {
                                         onClick={() => updateProductQuickPricing(p.key, chip, currentRate)}
                                         className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-all cursor-pointer ${
                                           currentVolume.toLowerCase() === chip.toLowerCase()
-                                            ? "bg-navy text-white"
-                                            : "bg-white text-slate-600 hover:bg-slate-200/60 border border-slate-200/80"
+                                            ? "bg-[#F2591F] text-white shadow-2xs font-black scale-105"
+                                            : "bg-white text-slate-700 hover:bg-orange-100/70 border border-orange-200/90"
                                         }`}
                                       >
                                         {chip}
@@ -1164,24 +1177,31 @@ export function QuotationBuilder() {
                                   </div>
                                 </div>
 
-                                <div className="bg-slate-50/90 p-2.5 rounded-xl border border-slate-200/70 flex flex-col justify-between">
+                                {/* RATE Input Container */}
+                                <div className="bg-slate-50/90 p-2.5 rounded-xl border border-slate-200/80 flex flex-col justify-between">
                                   <div>
-                                    <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-                                      Rate (₹ / Unit)
-                                    </label>
-                                    <div className="flex items-center">
-                                      <span className="text-xs font-bold text-slate-400 mr-1">₹</span>
+                                    <div className="flex items-center justify-between mb-1.5">
+                                      <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
+                                        Rate (₹ / Unit)
+                                      </label>
+                                      <span className="text-[9px] font-semibold text-slate-500 bg-slate-200/70 px-1.5 py-0.5 rounded">
+                                        Unit Price
+                                      </span>
+                                    </div>
+                                    <div className="relative flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 shadow-xs focus-within:border-navy focus-within:ring-2 focus-within:ring-navy/10 transition-all">
+                                      <span className="text-xs font-bold text-slate-400 mr-1 select-none">₹</span>
                                       <input
                                         type="text"
                                         value={currentRate}
                                         onChange={(e) => updateProductQuickPricing(p.key, currentVolume, e.target.value)}
                                         placeholder="0.10"
-                                        className="w-full bg-transparent text-xs font-black text-navy outline-none placeholder:text-slate-400"
+                                        className="w-full bg-transparent text-xs font-black text-navy outline-none placeholder:text-slate-400 font-mono"
                                       />
                                     </div>
                                   </div>
-                                  <div className="text-[10px] text-slate-400 mt-1.5 pt-1 border-t border-slate-200/50">
-                                    + 18% GST Applicable
+                                  <div className="text-[10px] text-slate-400 mt-2 pt-1 border-t border-slate-200/50 flex items-center justify-between">
+                                    <span>+ 18% GST</span>
+                                    <span className="font-semibold text-slate-500">Applicable</span>
                                   </div>
                                 </div>
                               </div>
