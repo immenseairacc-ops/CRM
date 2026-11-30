@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
+  Check,
   CheckCircle2,
   Download,
   ExternalLink,
@@ -185,6 +186,7 @@ export function QuotationBuilder() {
   const [scale, setScale] = useState(1);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [mobileTab, setMobileTab] = useState<"editor" | "preview">("editor");
+  const [showManagerEdit, setShowManagerEdit] = useState(false);
 
   const scrollerRef = useRef<HTMLDivElement>(null);
   const editorRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -544,7 +546,7 @@ export function QuotationBuilder() {
         </div>
       </div>
 
-      <div className="print-area-wrapper mx-auto grid max-w-[1600px] items-start gap-6 px-5 py-4 lg:py-6 lg:grid-cols-[440px_minmax(0,1fr)]">
+      <div className="print-area-wrapper mx-auto grid max-w-[1600px] items-start gap-6 px-5 py-4 lg:py-6 lg:grid-cols-[480px_minmax(0,1fr)]">
         {/* -------- Editor -------- */}
         <div className={`no-print space-y-4 ${mobileTab === "editor" ? "block" : "hidden lg:block"}`}>
           {/* Mode Selector Pill Bar */}
@@ -646,7 +648,7 @@ export function QuotationBuilder() {
                   </div>
                 }
               >
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-2">
                   {AVAILABLE_CHANNELS.map((ch) => {
                     const product = data.products.find((p) => p.key === ch.key);
                     const isSelected = !!product?.enabled;
@@ -654,29 +656,30 @@ export function QuotationBuilder() {
                       <div
                         key={ch.key}
                         onClick={() => toggleChannel(ch.key)}
-                        className={`p-3 rounded-xl border transition-all cursor-pointer select-none flex items-start gap-2.5 ${
+                        className={`p-3 rounded-xl border transition-all cursor-pointer select-none flex items-center justify-between gap-3 ${
                           isSelected
-                            ? "border-[#0A1B3F] bg-[#0A1B3F]/5 ring-2 ring-[#0A1B3F]/10 shadow-xs"
-                            : "border-slate-200 hover:border-slate-300 bg-white"
+                            ? "border-[#0A1B3F] bg-[#0A1B3F]/5 ring-1 ring-[#0A1B3F]/20 shadow-xs"
+                            : "border-slate-200/90 hover:border-slate-300 bg-white hover:bg-slate-50/60"
                         }`}
                       >
-                        <div className="pt-0.5">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            readOnly
-                            className="w-4 h-4 rounded text-[#0A1B3F] focus:ring-[#0A1B3F] cursor-pointer"
-                          />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-sm">{ch.icon}</span>
-                            <span className="text-xs font-bold text-navy truncate">{ch.name}</span>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={`w-5 h-5 rounded-md flex items-center justify-center transition-all shrink-0 ${
+                              isSelected ? "bg-[#0A1B3F] text-white" : "border-2 border-slate-300 bg-white"
+                            }`}
+                          >
+                            {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                           </div>
-                          <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">{ch.desc}</p>
+                          <span className="text-base shrink-0">{ch.icon}</span>
+                          <div className="min-w-0">
+                            <span className={`text-xs font-bold block ${isSelected ? "text-[#0A1B3F]" : "text-slate-800"}`}>
+                              {ch.name}
+                            </span>
+                            <span className="text-[11px] text-slate-500 block truncate">{ch.desc}</span>
+                          </div>
                         </div>
                         <span
-                          className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${
+                          className={`text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-wider shrink-0 ${
                             isSelected ? "bg-[#0A1B3F] text-white" : "bg-slate-100 text-slate-500"
                           }`}
                         >
@@ -721,54 +724,50 @@ export function QuotationBuilder() {
                         return (
                           <div
                             key={p.key}
-                            className="p-3.5 rounded-xl border border-slate-200 bg-white shadow-2xs hover:border-indigo-300 transition-all"
+                            className="p-3.5 rounded-xl border border-slate-200 bg-white shadow-2xs hover:border-[#0A1B3F]/40 transition-all"
                           >
-                            <div className="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-slate-100">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-sm">{ch?.icon || "💬"}</span>
-                                <span className="text-xs font-bold text-navy truncate">
+                            <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-100">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-base shrink-0">{ch?.icon || "💬"}</span>
+                                <span className="text-xs font-black text-[#0A1B3F] truncate">
                                   {PRODUCT_LABELS[p.key] || p.title}
                                 </span>
                               </div>
-                              <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                                Active
+                              <span className="text-xs font-black text-[#F2591F] shrink-0">
+                                Total: ₹ {totalWithGst.toLocaleString("en-IN")}
                               </span>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
-                              <div>
-                                <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                            <div className="grid grid-cols-2 gap-2.5">
+                              <div className="bg-slate-50/80 p-2 rounded-lg border border-slate-200/60">
+                                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
                                   Volume / Count
-                                </span>
+                                </label>
                                 <input
                                   type="text"
                                   value={currentVolume}
                                   onChange={(e) => updateProductQuickPricing(p.key, e.target.value, currentRate)}
                                   placeholder="e.g. 1 Lac or 50,000"
-                                  className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 text-xs font-bold text-navy outline-none focus:border-[#0A1B3F] focus:bg-white focus:ring-2 focus:ring-[#0A1B3F]/10"
+                                  className="w-full bg-transparent text-xs font-black text-[#0A1B3F] outline-none placeholder:text-slate-400"
                                 />
                               </div>
-                              <div>
-                                <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-                                  Rate (₹)
-                                </span>
+                              <div className="bg-slate-50/80 p-2 rounded-lg border border-slate-200/60">
+                                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                                  Rate (₹ / Unit)
+                                </label>
                                 <input
                                   type="text"
                                   value={currentRate}
                                   onChange={(e) => updateProductQuickPricing(p.key, currentVolume, e.target.value)}
                                   placeholder="e.g. 0.10"
-                                  className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 text-xs font-bold text-navy outline-none focus:border-[#0A1B3F] focus:bg-white focus:ring-2 focus:ring-[#0A1B3F]/10"
+                                  className="w-full bg-transparent text-xs font-black text-[#0A1B3F] outline-none placeholder:text-slate-400"
                                 />
                               </div>
                             </div>
 
-                            <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600 font-medium">
-                              <span>
-                                Amount: ₹ <strong className="text-navy">{subtotal.toLocaleString("en-IN")}</strong> (+18% GST)
-                              </span>
-                              <span className="text-xs font-bold text-[#F2591F]">
-                                Total: ₹ {totalWithGst.toLocaleString("en-IN")}
-                              </span>
+                            <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500 font-semibold">
+                              <span>Amount: ₹ <strong className="text-navy">{subtotal.toLocaleString("en-IN")}</strong></span>
+                              <span>+ 18% GST (₹ {gst.toLocaleString("en-IN")})</span>
                             </div>
                           </div>
                         );
@@ -783,34 +782,63 @@ export function QuotationBuilder() {
                 subtitle="Pre-filled contact person shown on proposal footer & terms page"
                 innerRef={setEditorRef("manager")}
                 active={activeSection === "manager"}
-                right={<EyeButton title="Preview manager details" onClick={() => focusPreview("manager:card")} />}
+                right={
+                  <button
+                    type="button"
+                    onClick={() => setShowManagerEdit((v) => !v)}
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer"
+                  >
+                    {showManagerEdit ? "Hide Fields" : "✏️ Edit Details"}
+                  </button>
+                }
               >
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Field
-                    label="Manager Name"
-                    value={data.manager.name}
-                    onFocusPreview={() => focusPreview("manager:card")}
-                    onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, name: v } }))}
-                  />
-                  <Field
-                    label="Designation"
-                    value={data.manager.designation}
-                    onFocusPreview={() => focusPreview("manager:card")}
-                    onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, designation: v } }))}
-                  />
-                  <Field
-                    label="Mobile Number"
-                    value={data.manager.mobile}
-                    onFocusPreview={() => focusPreview("manager:card")}
-                    onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, mobile: v } }))}
-                  />
-                  <Field
-                    label="Email Address"
-                    value={data.manager.email}
-                    onFocusPreview={() => focusPreview("manager:card")}
-                    onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, email: v } }))}
-                  />
-                </div>
+                {!showManagerEdit ? (
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-full bg-[#0A1B3F] text-white flex items-center justify-center font-black text-xs shrink-0">
+                        RL
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-xs font-black text-[#0A1B3F] block truncate">
+                          {data.manager.name} • {data.manager.designation}
+                        </span>
+                        <span className="text-[11px] text-slate-500 block truncate">
+                          {data.manager.mobile} | {data.manager.email}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
+                      Default Assigned
+                    </span>
+                  </div>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2 pt-1">
+                    <Field
+                      label="Manager Name"
+                      value={data.manager.name}
+                      onFocusPreview={() => focusPreview("manager:card")}
+                      onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, name: v } }))}
+                    />
+                    <Field
+                      label="Designation"
+                      value={data.manager.designation}
+                      onFocusPreview={() => focusPreview("manager:card")}
+                      onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, designation: v } }))}
+                    />
+                    <Field
+                      label="Mobile Number"
+                      value={data.manager.mobile}
+                      onFocusPreview={() => focusPreview("manager:card")}
+                      onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, mobile: v } }))}
+                    />
+                    <Field
+                      label="Email Address"
+                      value={data.manager.email}
+                      onFocusPreview={() => focusPreview("manager:card")}
+                      onChange={(v) => setData((d) => ({ ...d, manager: { ...d.manager, email: v } }))}
+                    />
+                  </div>
+                )}
               </Card>
 
               {/* Step 5: Primary Action Footer */}
@@ -1714,32 +1742,6 @@ export function QuotationBuilder() {
                 </PreviewFocusContext.Provider>
               </div>
             </div>
-
-            {/* floating page navigator (desktop only so it never covers mobile A4 preview) */}
-            <nav className="no-print hidden xl:block absolute right-3 top-3 max-h-[70%] w-[150px] overflow-auto rounded-xl border border-brand-line bg-white/95 p-1.5 shadow-panel backdrop-blur">
-              {pages.map((pg) => (
-                <button
-                  key={pg.id}
-                  type="button"
-                  onClick={() => goToPage(pg.id)}
-                  className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-brand-ink/75 transition-colors hover:bg-navy/[0.07] hover:text-navy"
-                >
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    className="shrink-0 opacity-60"
-                  >
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                    <path d="M14 2v6h6" />
-                  </svg>
-                  <span className="truncate">{pg.label}</span>
-                </button>
-              ))}
-            </nav>
           </div>
         </div>
       </div>
