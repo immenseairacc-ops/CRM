@@ -45,22 +45,27 @@ function CoverPage({
   return (
     <section id="page-cover" data-page="cover" className="a4-page shadow-page">
       {/* top-right navy wave */}
-      <svg
-        className="absolute right-0 top-0"
-        width="420"
-        height="430"
-        viewBox="0 0 420 430"
-        fill="none"
+      <div
+        className="absolute right-0 top-0 pointer-events-none"
+        style={{ width: "420px", height: "430px" }}
         aria-hidden="true"
       >
-        <path d="M160 0h260v430c-90-40-40-150-120-220C230 150 120 120 160 0Z" fill={NAVY} />
-        <path
-          d="M120 0c-30 130 80 155 160 215 80 62 30 175 120 215"
-          stroke={ORANGE}
-          strokeWidth="9"
+        <svg
+          width="420"
+          height="430"
+          viewBox="0 0 420 430"
           fill="none"
-        />
-      </svg>
+          style={{ width: "420px", height: "430px", display: "block" }}
+        >
+          <path d="M160 0h260v430c-90-40-40-150-120-220C230 150 120 120 160 0Z" fill={NAVY} />
+          <path
+            d="M120 0c-30 130 80 155 160 215 80 62 30 175 120 215"
+            stroke={ORANGE}
+            strokeWidth="9"
+            fill="none"
+          />
+        </svg>
+      </div>
       <DotGrid className="absolute right-[16mm] top-[10mm]" rows={5} cols={6} gap={4.4} />
 
       <div className="absolute left-[16mm] top-[13mm] flex items-center gap-[4mm]">
@@ -164,16 +169,17 @@ function CoverPage({
           width: "120mm",
           background: "#f4f6fa",
           borderRadius: "2.5mm",
-          padding: "3mm 5mm",
+          padding: "3.2mm 5mm",
           fontSize: "3.2mm",
+          lineHeight: 1.35,
           color: NAVY,
         }}
       >
-        <span {...proposalFx} style={{ maxWidth: "60mm", overflow: "hidden" }}>
+        <span {...proposalFx} style={{ maxWidth: "66mm", whiteSpace: "nowrap" }}>
           <span style={{ color: "#7b8699" }}>Proposal No: </span>
           <strong>{data.client.proposalNumber || "—"}</strong>
         </span>
-        <span {...dateFx}>
+        <span {...dateFx} style={{ whiteSpace: "nowrap" }}>
           <span style={{ color: "#7b8699" }}>Date: </span>
           <strong>{data.client.date || "—"}</strong>
         </span>
@@ -266,10 +272,11 @@ function PartyBlock({
         <Glyph name="user" size={7} />
       </span>
       <div className="min-w-0 flex-1">
-        <div style={{ fontSize: "3mm", color: "#6c7789" }}>{label}</div>
+        <div style={{ fontSize: "3mm", lineHeight: 1.3, color: "#6c7789", marginBottom: "0.6mm" }}>{label}</div>
         <AutoFit
-          size={6}
+          size={5.6}
           maxLines={2}
+          lineHeight={1.25}
           className="font-display font-extrabold"
           style={{ color: ORANGE }}
         >
@@ -331,7 +338,7 @@ function ProductPage({
         {product.intro.replace(/^Immense Smart Solution\s*/, "")}
       </p>
 
-      <div {...subFx} style={{ left: "20mm", right: "20mm", top: "85mm" }}>
+      <div {...subFx} style={{ left: "20mm", right: "20mm", top: "83mm", height: "17mm" }}>
         <span
           className="absolute left-0 flex items-center justify-center rounded-full font-bold"
           style={{
@@ -345,12 +352,13 @@ function ProductPage({
           {product.badge}
         </span>
         <div className="flex items-center justify-center gap-[3.5mm]">
-          <span style={{ width: "14mm", height: "0.8mm", background: ORANGE }} />
-          <span style={{ width: "2.6mm", height: "2.6mm", borderRadius: 99, background: ORANGE }} />
+          <span style={{ width: "14mm", height: "0.8mm", background: ORANGE, flexShrink: 0 }} />
+          <span style={{ width: "2.6mm", height: "2.6mm", borderRadius: 99, background: ORANGE, flexShrink: 0 }} />
           <span className="min-w-0" style={{ maxWidth: "110mm" }}>
             <AutoFit
               size={5.8}
               maxLines={1}
+              lineHeight={1.25}
               align="center"
               className="font-display font-extrabold whitespace-nowrap"
               style={{ color: ORANGE }}
@@ -358,8 +366,8 @@ function ProductPage({
               {product.subTitle}
             </AutoFit>
           </span>
-          <span style={{ width: "2.6mm", height: "2.6mm", borderRadius: 99, background: ORANGE }} />
-          <span style={{ width: "14mm", height: "0.8mm", background: ORANGE }} />
+          <span style={{ width: "2.6mm", height: "2.6mm", borderRadius: 99, background: ORANGE, flexShrink: 0 }} />
+          <span style={{ width: "14mm", height: "0.8mm", background: ORANGE, flexShrink: 0 }} />
         </div>
       </div>
 
@@ -822,7 +830,7 @@ function ContactPage({
         <span style={{ width: "3mm", height: "3mm", borderRadius: 99, background: ORANGE }} />
       </div>
 
-      <div {...mgrFx} style={{ left: "26mm", right: "26mm", top: "62mm" }}>
+      <div {...mgrFx} style={{ left: "26mm", right: "26mm", top: "58mm" }}>
         <span
           className="flex items-center justify-center rounded-full"
           style={{ width: "18mm", height: "18mm", background: NAVY, flexShrink: 0 }}
@@ -831,12 +839,12 @@ function ContactPage({
         </span>
         <div
           className="min-w-0 flex-1"
-          style={{ borderLeft: `0.5mm solid ${ORANGE}`, paddingLeft: "5mm", maxWidth: "120mm" }}
+          style={{ borderLeft: `0.5mm solid ${ORANGE}`, paddingLeft: "5mm", maxWidth: "124mm" }}
         >
-          <AutoFit size={5.4} maxLines={2} className="font-bold" style={{ color: NAVY }}>
+          <AutoFit size={5.4} maxLines={2} lineHeight={1.25} className="font-bold" style={{ color: NAVY }}>
             {data.manager.name || "—"}
           </AutoFit>
-          <AutoFit size={3.8} maxLines={2} style={{ color: "#3c4a63", marginTop: "1mm" }}>
+          <AutoFit size={3.8} maxLines={2} lineHeight={1.28} style={{ color: "#3c4a63", marginTop: "1mm" }}>
             {data.manager.designation}
           </AutoFit>
           <div className="flex min-w-0 items-center gap-[2.5mm]" style={{ marginTop: "2.5mm" }}>
@@ -846,7 +854,7 @@ function ContactPage({
             >
               <Glyph name="phone" size={3.2} />
             </span>
-            <AutoFit size={3.7} maxLines={1} style={{ color: NAVY }}>
+            <AutoFit size={3.7} maxLines={1} lineHeight={1.28} style={{ color: NAVY }}>
               {data.manager.mobile}
             </AutoFit>
           </div>
@@ -857,14 +865,14 @@ function ContactPage({
             >
               <Glyph name="mail" size={3.2} />
             </span>
-            <AutoFit size={3.7} maxLines={1} style={{ color: "#1857c8" }}>
+            <AutoFit size={3.7} maxLines={1} lineHeight={1.28} style={{ color: "#1857c8" }}>
               {data.manager.email}
             </AutoFit>
           </div>
         </div>
       </div>
 
-      <div className="absolute flex items-center gap-[5mm]" style={{ left: "26mm", right: "22mm", top: "100mm" }}>
+      <div className="absolute flex items-center gap-[5mm]" style={{ left: "26mm", right: "22mm", top: "98mm" }}>
         <span
           className="flex items-center justify-center rounded-full"
           style={{ width: "15mm", height: "15mm", background: NAVY, flexShrink: 0 }}
@@ -883,7 +891,7 @@ function ContactPage({
         style={{
           left: "34mm",
           right: "26mm",
-          top: "118mm",
+          top: "116mm",
           border: "0.3mm solid #dfe4ee",
           borderRadius: "3mm",
           padding: "3mm 5mm",
@@ -914,7 +922,7 @@ function ContactPage({
         ))}
       </div>
 
-      <div className="absolute flex items-center gap-[5mm]" style={{ left: "26mm", right: "22mm", top: "184mm" }}>
+      <div className="absolute flex items-center gap-[5mm]" style={{ left: "26mm", right: "22mm", top: "165mm" }}>
         <span
           className="flex items-center justify-center rounded-full"
           style={{ width: "14mm", height: "14mm", background: NAVY, flexShrink: 0 }}
@@ -928,32 +936,46 @@ function ContactPage({
         <span style={{ width: "3mm", height: "3mm", borderRadius: 99, background: ORANGE }} />
       </div>
 
-      <ul className="absolute" style={{ left: "42mm", top: "198mm", fontSize: "3.5mm", color: "#33405a" }}>
+      <ul
+        className="absolute"
+        style={{
+          left: "42mm",
+          right: "22mm",
+          top: "182mm",
+          fontSize: "3.4mm",
+          lineHeight: 1.4,
+          color: "#33405a",
+        }}
+      >
         {[
           "No Service taxes.",
           "Rates are non-negotiable.",
           "Payment Terms is postpaid.",
           "All Payment In favor of Immense Smart Solutions.",
         ].map((t) => (
-          <li key={t} className="flex gap-[3mm]" style={{ marginBottom: "2.2mm" }}>
+          <li key={t} className="flex items-start gap-[3mm]" style={{ marginBottom: "2mm" }}>
             <span
               style={{
                 width: "2mm",
                 height: "2mm",
                 borderRadius: 99,
                 background: NAVY,
-                marginTop: "1.7mm",
+                marginTop: "1.6mm",
+                flexShrink: 0,
               }}
             />
-            {t}
+            <span>{t}</span>
           </li>
         ))}
       </ul>
 
-      <div className="absolute inset-x-0 flex items-center justify-center gap-[4mm]" style={{ top: "219mm" }}>
+      <div className="absolute inset-x-0 flex items-center justify-center gap-[4mm]" style={{ top: "214mm" }}>
         <span style={{ width: "3mm", height: "3mm", borderRadius: 99, background: ORANGE }} />
         <span style={{ width: "16mm", height: "1mm", background: ORANGE }} />
-        <span className="font-display font-black" style={{ color: ORANGE, fontSize: "11mm" }}>
+        <span
+          className="font-display font-black"
+          style={{ color: ORANGE, fontSize: "10.5mm", lineHeight: 1.1 }}
+        >
           Thank You
         </span>
         <span style={{ width: "16mm", height: "1mm", background: ORANGE }} />
@@ -962,10 +984,18 @@ function ContactPage({
 
       <div
         className="absolute text-center"
-        style={{ left: "24mm", right: "24mm", top: "233mm", fontSize: "3.1mm", color: "#33405a" }}
+        style={{
+          left: "16mm",
+          right: "16mm",
+          top: "231mm",
+          fontSize: "3.05mm",
+          lineHeight: 1.45,
+          color: "#33405a",
+        }}
       >
-        24/7 Support Center: Call us on +91 8898648592 | +91 8097018757: Or Mail us on
-        support@immenseair.in
+        <div>
+          24/7 Support Center: Call us on +91 8898648592 | +91 8097018757 | Or Mail us on support@immenseair.in
+        </div>
         <div className="font-semibold italic" style={{ color: NAVY, marginTop: "2mm" }}>
           &ldquo;Any Changes in rules and Regulations by Company, TRAI or Operator will be Applicable
           with effect from the date communicated&rdquo;
@@ -974,7 +1004,7 @@ function ContactPage({
 
       <div
         {...footFx}
-        style={{ left: "20mm", right: "20mm", top: "254mm", fontSize: "3mm", color: "#33405a", lineHeight: 1.4 }}
+        style={{ left: "20mm", right: "20mm", top: "253mm", fontSize: "3mm", color: "#33405a", lineHeight: 1.45 }}
       >
         <div>
           02240136508 &nbsp;|&nbsp;{" "}

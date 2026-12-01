@@ -359,7 +359,7 @@ export function QuotationBuilder() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
     } catch (err) {
       console.warn('captureExactQuotationHtmlPdf failed, using browser print fallback:', err);
       window.print();

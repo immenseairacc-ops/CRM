@@ -9,34 +9,126 @@ export async function captureExactQuotationHtmlPdf(rootElement: HTMLElement): Pr
   const html2canvasModule = await import('html2canvas');
   const html2canvas = html2canvasModule.default || html2canvasModule;
 
-  const pdf = new jsPDF({
-    orientation: 'portrait',
-    unit: 'mm',
-    format: 'a4',
-  });
-
-  const pages = Array.from(rootElement.querySelectorAll('.a4-page')) as HTMLElement[];
-  const targetPages = pages.length > 0 ? pages : [rootElement];
-
-  for (let i = 0; i < targetPages.length; i++) {
-    const pageEl = targetPages[i];
-    const canvas = await html2canvas(pageEl, {
-      scale: 2,
-      useCORS: true,
-      logging: false,
-      backgroundColor: '#ffffff',
-    });
-
-    const imgData = canvas.toDataURL('image/jpeg', 0.95);
-    if (i > 0) {
-      pdf.addPage();
+  // Ensure web fonts are fully loaded before canvas rasterization
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // ignore font readiness errors
     }
-    pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
   }
 
-  const base64 = pdf.output('datauristring');
-  const blob = pdf.output('blob');
-  return { blob, base64 };
+  // Temporarily inject a style rule into the MAIN document so html2canvas's internal
+  // FontMetrics probe (which appends a 1x1 <img> directly to document.body) is NOT broken
+  // by Tailwind Preflight's `img { display: block }`, preventing downward text shift & clipping.
+  const mainFixStyle = document.createElement('style');
+  mainFixStyle.setAttribute('data-html2canvas-font-fix', 'true');
+  mainFixStyle.textContent = `
+    body > div > img[width="1"][height="1"],
+    body > div > img[src^="data:image/gif;base64,"] {
+      display: inline !important;
+      vertical-align: baseline !important;
+    }
+  `;
+  document.head.appendChild(mainFixStyle);
+
+  // Temporarily neutralize CSS zoom on .page-scaler and ensure rootElement is rendered
+  // at natural 1:1 A4 size (210mm x 297mm) so html2canvas captures exact geometry.
+  const scaler = rootElement.querySelector('.page-scaler') as HTMLElement | null;
+  const prevScalerZoom = scaler?.style.zoom ?? '';
+  const prevScalerTransform = scaler?.style.transform ?? '';
+  const prevRootDisplay = rootElement.style.display;
+  const prevRootPosition = rootElement.style.position;
+  const prevRootLeft = rootElement.style.left;
+  const prevRootTop = rootElement.style.top;
+  const prevRootWidth = rootElement.style.width;
+  const prevRootHeight = rootElement.style.height;
+  const prevRootOverflow = rootElement.style.overflow;
+  const wasHidden = getComputedStyle(rootElement).display === 'none';
+
+  try {
+    if (wasHidden) {
+      rootElement.style.display = 'block';
+      rootElement.style.position = 'fixed';
+      rootElement.style.left = '-10000px';
+      rootElement.style.top = '0';
+      rootElement.style.width = '210mm';
+      rootElement.style.height = 'auto';
+      rootElement.style.overflow = 'visible';
+    }
+    if (scaler) {
+      scaler.style.zoom = '1';
+      scaler.style.transform = 'none';
+    }
+
+    // Wait two frames so layout and ResizeObserver (AutoFit) settle at 1:1 zoom
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+    const pdf = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
+    });
+
+    const pages = Array.from(rootElement.querySelectorAll('.a4-page')) as HTMLElement[];
+    const targetPages = pages.length > 0 ? pages : [rootElement];
+
+    for (let i = 0; i < targetPages.length; i++) {
+      const pageEl = targetPages[i];
+      const canvas = await html2canvas(pageEl, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+        onclone: (clonedDoc) => {
+          const cloneFixStyle = clonedDoc.createElement('style');
+          cloneFixStyle.textContent = `
+            body > div > img[width="1"][height="1"],
+            body > div > img[src^="data:image/gif;base64,"] {
+              display: inline !important;
+              vertical-align: baseline !important;
+            }
+            .page-scaler {
+              zoom: 1 !important;
+              transform: none !important;
+            }
+            .a4-page {
+              box-shadow: none !important;
+              margin: 0 !important;
+            }
+          `;
+          clonedDoc.head.appendChild(cloneFixStyle);
+        },
+      });
+
+      const imgData = canvas.toDataURL('image/jpeg', 0.96);
+      if (i > 0) {
+        pdf.addPage();
+      }
+      pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+    }
+
+    const base64 = pdf.output('datauristring');
+    const blob = pdf.output('blob');
+    return { blob, base64 };
+  } finally {
+    if (mainFixStyle.parentNode) {
+      mainFixStyle.parentNode.removeChild(mainFixStyle);
+    }
+    if (scaler) {
+      scaler.style.zoom = prevScalerZoom;
+      scaler.style.transform = prevScalerTransform;
+    }
+    if (wasHidden) {
+      rootElement.style.display = prevRootDisplay;
+      rootElement.style.position = prevRootPosition;
+      rootElement.style.left = prevRootLeft;
+      rootElement.style.top = prevRootTop;
+      rootElement.style.width = prevRootWidth;
+      rootElement.style.height = prevRootHeight;
+      rootElement.style.overflow = prevRootOverflow;
+    }
+  }
 }
 
 export function generateQuotationPdfBlob(quotation: LeadQuotation): { blob: Blob; base64: string } {

@@ -11,7 +11,7 @@ export function AutoFit({
   size,
   maxLines = 2,
   minScale = 0.45,
-  lineHeight = 1.18,
+  lineHeight = 1.25,
   className,
   style,
   align,
@@ -37,11 +37,16 @@ export function AutoFit({
       const min = size * minScale;
       el.style.fontSize = `${cur}mm`;
       let guard = 0;
-      while (
-        (el.scrollHeight > el.clientHeight + 0.6 || el.scrollWidth > el.clientWidth + 0.6) &&
-        cur > min &&
-        guard++ < 80
-      ) {
+
+      const fits = () => {
+        const computedFontPx = parseFloat(getComputedStyle(el).fontSize) || cur * 3.7795;
+        const maxAllowedHeight = computedFontPx * lineHeight * maxLines + 2.5;
+        const fitsHeight = el.scrollHeight <= maxAllowedHeight;
+        const fitsWidth = el.clientWidth <= 0 ? true : el.scrollWidth <= el.clientWidth + 1;
+        return fitsHeight && fitsWidth;
+      };
+
+      while (!fits() && cur > min && guard++ < 80) {
         cur = cur * 0.95;
         el.style.fontSize = `${cur}mm`;
       }
@@ -61,8 +66,7 @@ export function AutoFit({
       style={{
         fontSize: `${size}mm`,
         lineHeight,
-        maxHeight: `${lineHeight * maxLines}em`,
-        overflow: "hidden",
+        overflow: "visible",
         overflowWrap: "anywhere",
         wordBreak: "break-word",
         textAlign: align,

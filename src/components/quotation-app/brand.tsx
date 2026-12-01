@@ -474,41 +474,61 @@ export function RibbonTitle({ children }: { children: React.ReactNode }) {
     <div className="flex items-center justify-center gap-[3mm]">
       <span style={{ width: "3mm", height: "3mm", borderRadius: 99, background: ORANGE, flexShrink: 0 }} />
       <span style={{ width: "14mm", height: "1mm", background: ORANGE, flexShrink: 0 }} />
-      <div className="relative" style={{ background: ORANGE, maxWidth: "155mm" }}>
-        <div style={{ padding: "2.6mm 10mm" }}>
+      <div className="flex items-center" style={{ maxWidth: "155mm", height: "13.5mm" }}>
+        {/* Left pointed wing (inline SVG so html2canvas renders crisp pointed tip) */}
+        <svg
+          width="20"
+          height="51"
+          viewBox="0 0 20 51"
+          preserveAspectRatio="none"
+          style={{
+            width: "5mm",
+            height: "13.5mm",
+            display: "block",
+            marginRight: "-0.3mm",
+            flexShrink: 0,
+          }}
+          aria-hidden="true"
+        >
+          <polygon points="20,0 20,51 0,25.5" fill={ORANGE} />
+        </svg>
+        <div
+          className="flex items-center justify-center"
+          style={{
+            background: ORANGE,
+            height: "13.5mm",
+            padding: "0 9mm",
+            maxWidth: "145mm",
+          }}
+        >
           <AutoFit
-            size={6.6}
+            size={6.2}
             maxLines={1}
-            lineHeight={1.1}
+            lineHeight={1.25}
             align="center"
             className="font-display font-extrabold whitespace-nowrap"
-            style={{ color: "#fff", width: "auto" }}
+            style={{ color: "#fff", width: "auto", maxWidth: "127mm" }}
           >
             {children}
           </AutoFit>
         </div>
-        <span
-          className="absolute"
+        {/* Right pointed wing */}
+        <svg
+          width="20"
+          height="51"
+          viewBox="0 0 20 51"
+          preserveAspectRatio="none"
           style={{
-            left: "-5mm",
-            top: 0,
-            bottom: 0,
             width: "5mm",
-            background: ORANGE,
-            clipPath: "polygon(100% 0, 100% 100%, 0 50%)",
+            height: "13.5mm",
+            display: "block",
+            marginLeft: "-0.3mm",
+            flexShrink: 0,
           }}
-        />
-        <span
-          className="absolute"
-          style={{
-            right: "-5mm",
-            top: 0,
-            bottom: 0,
-            width: "5mm",
-            background: ORANGE,
-            clipPath: "polygon(0 0, 0 100%, 100% 50%)",
-          }}
-        />
+          aria-hidden="true"
+        >
+          <polygon points="0,0 0,51 20,25.5" fill={ORANGE} />
+        </svg>
       </div>
       <span style={{ width: "14mm", height: "1mm", background: ORANGE, flexShrink: 0 }} />
       <span style={{ width: "3mm", height: "3mm", borderRadius: 99, background: ORANGE, flexShrink: 0 }} />
