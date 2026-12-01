@@ -27,22 +27,24 @@ export async function captureExactQuotationHtmlPdf(rootElement: HTMLElement): Pr
     body > div > img[width="1"][height="1"],
     body > div > img[src^="data:image/gif;base64,"] {
       display: inline !important;
-      vertical-align: baseline !important;
     }
   `;
   document.head.appendChild(mainFixStyle);
 
-  // Temporarily neutralize CSS zoom on .page-scaler and ensure rootElement is rendered
-  // at natural 1:1 A4 size (210mm x 297mm) so html2canvas captures exact geometry.
+  // Temporarily neutralize CSS zoom on .page-scaler, reset scroll offset, and ensure
+  // rootElement is unclipped at natural 1:1 A4 size (210mm x 297mm).
   const scaler = rootElement.querySelector('.page-scaler') as HTMLElement | null;
   const prevScalerZoom = scaler?.style.zoom ?? '';
   const prevScalerTransform = scaler?.style.transform ?? '';
+  const prevScrollTop = rootElement.scrollTop;
+  const prevScrollLeft = rootElement.scrollLeft;
   const prevRootDisplay = rootElement.style.display;
   const prevRootPosition = rootElement.style.position;
   const prevRootLeft = rootElement.style.left;
   const prevRootTop = rootElement.style.top;
   const prevRootWidth = rootElement.style.width;
   const prevRootHeight = rootElement.style.height;
+  const prevRootMaxHeight = rootElement.style.maxHeight;
   const prevRootOverflow = rootElement.style.overflow;
   const wasHidden = getComputedStyle(rootElement).display === 'none';
 
@@ -53,9 +55,13 @@ export async function captureExactQuotationHtmlPdf(rootElement: HTMLElement): Pr
       rootElement.style.left = '-10000px';
       rootElement.style.top = '0';
       rootElement.style.width = '210mm';
-      rootElement.style.height = 'auto';
-      rootElement.style.overflow = 'visible';
     }
+    rootElement.scrollTop = 0;
+    rootElement.scrollLeft = 0;
+    rootElement.style.height = 'auto';
+    rootElement.style.maxHeight = 'none';
+    rootElement.style.overflow = 'visible';
+
     if (scaler) {
       scaler.style.zoom = '1';
       scaler.style.transform = 'none';
@@ -86,7 +92,11 @@ export async function captureExactQuotationHtmlPdf(rootElement: HTMLElement): Pr
             body > div > img[width="1"][height="1"],
             body > div > img[src^="data:image/gif;base64,"] {
               display: inline !important;
-              vertical-align: baseline !important;
+            }
+            #print-root {
+              overflow: visible !important;
+              height: auto !important;
+              max-height: none !important;
             }
             .page-scaler {
               zoom: 1 !important;
@@ -125,9 +135,12 @@ export async function captureExactQuotationHtmlPdf(rootElement: HTMLElement): Pr
       rootElement.style.left = prevRootLeft;
       rootElement.style.top = prevRootTop;
       rootElement.style.width = prevRootWidth;
-      rootElement.style.height = prevRootHeight;
-      rootElement.style.overflow = prevRootOverflow;
     }
+    rootElement.style.height = prevRootHeight;
+    rootElement.style.maxHeight = prevRootMaxHeight;
+    rootElement.style.overflow = prevRootOverflow;
+    rootElement.scrollTop = prevScrollTop;
+    rootElement.scrollLeft = prevScrollLeft;
   }
 }
 

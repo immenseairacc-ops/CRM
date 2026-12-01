@@ -77,7 +77,7 @@ export function AutoScaleText({
   size,
   maxLines = 2,
   minScale = 0.45,
-  lineHeight = 1.18,
+  lineHeight = 1.25,
   className,
   style,
   align,
@@ -101,12 +101,16 @@ export function AutoScaleText({
       const min = size * minScale;
       el.style.fontSize = `${cur}mm`;
       let it = 0;
-      while (
-        (el.scrollHeight > el.clientHeight + 0.6 ||
-          el.scrollWidth > el.clientWidth + 0.6) &&
-        cur > min &&
-        it++ < 80
-      ) {
+
+      const fits = () => {
+        const computedFontPx = parseFloat(getComputedStyle(el).fontSize) || cur * 3.7795;
+        const maxAllowedHeight = computedFontPx * lineHeight * maxLines + 2.5;
+        const fitsHeight = el.scrollHeight <= maxAllowedHeight;
+        const fitsWidth = el.clientWidth <= 0 ? true : el.scrollWidth <= el.clientWidth + 1;
+        return fitsHeight && fitsWidth;
+      };
+
+      while (!fits() && cur > min && it++ < 80) {
         cur *= 0.95;
         el.style.fontSize = `${cur}mm`;
       }
@@ -116,7 +120,7 @@ export function AutoScaleText({
     const obs = new ResizeObserver(() => run());
     if (parent) obs.observe(parent);
     return () => obs.disconnect();
-  }, [children, size, minScale]);
+  }, [children, size, minScale, lineHeight, maxLines]);
 
   return (
     <div
@@ -125,8 +129,7 @@ export function AutoScaleText({
       style={{
         fontSize: `${size}mm`,
         lineHeight,
-        maxHeight: `${lineHeight * maxLines}em`,
-        overflow: 'hidden',
+        overflow: 'visible',
         overflowWrap: 'anywhere',
         wordBreak: 'break-word',
         textAlign: align,
@@ -571,7 +574,7 @@ export function PageWaveFooter({
   );
 }
 
-// Ribbon Title Banner with triangle cutouts
+// Ribbon Title Banner with SVG pointed wings
 export function RibbonTitle({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-center gap-[3mm]">
@@ -592,44 +595,59 @@ export function RibbonTitle({ children }: { children: React.ReactNode }) {
           flexShrink: 0,
         }}
       />
-      <div
-        className="relative"
-        style={{ backgroundColor: BRAND_ORANGE, maxWidth: '155mm' }}
-      >
-        <div style={{ padding: '2.6mm 10mm' }}>
+      <div className="flex items-center" style={{ maxWidth: '155mm', height: '13.5mm' }}>
+        <svg
+          width="20"
+          height="51"
+          viewBox="0 0 20 51"
+          preserveAspectRatio="none"
+          style={{
+            width: '5mm',
+            height: '13.5mm',
+            display: 'block',
+            marginRight: '-0.3mm',
+            flexShrink: 0,
+          }}
+          aria-hidden="true"
+        >
+          <polygon points="20,0 20,51 0,25.5" fill={BRAND_ORANGE} />
+        </svg>
+        <div
+          className="flex items-center justify-center"
+          style={{
+            backgroundColor: BRAND_ORANGE,
+            height: '13.5mm',
+            padding: '0 9mm',
+            maxWidth: '145mm',
+          }}
+        >
           <AutoScaleText
-            size={6.6}
+            size={6.2}
             maxLines={1}
-            lineHeight={1.1}
+            lineHeight={1.25}
             align="center"
             className="font-display font-extrabold whitespace-nowrap"
-            style={{ color: '#fff', width: 'auto' }}
+            style={{ color: '#fff', width: 'auto', maxWidth: '127mm' }}
           >
             {children}
           </AutoScaleText>
         </div>
-        <span
-          className="absolute"
+        <svg
+          width="20"
+          height="51"
+          viewBox="0 0 20 51"
+          preserveAspectRatio="none"
           style={{
-            left: '-5mm',
-            top: 0,
-            bottom: 0,
             width: '5mm',
-            backgroundColor: BRAND_ORANGE,
-            clipPath: 'polygon(100% 0, 100% 100%, 0 50%)',
+            height: '13.5mm',
+            display: 'block',
+            marginLeft: '-0.3mm',
+            flexShrink: 0,
           }}
-        />
-        <span
-          className="absolute"
-          style={{
-            right: '-5mm',
-            top: 0,
-            bottom: 0,
-            width: '5mm',
-            backgroundColor: BRAND_ORANGE,
-            clipPath: 'polygon(0 0, 0 100%, 100% 50%)',
-          }}
-        />
+          aria-hidden="true"
+        >
+          <polygon points="0,0 0,51 20,25.5" fill={BRAND_ORANGE} />
+        </svg>
       </div>
       <span
         style={{
@@ -739,10 +757,11 @@ function ClientPartnerCard({
         <SvgIcon name="user" size={7} />
       </span>
       <div className="min-w-0 flex-1">
-        <div style={{ fontSize: '3mm', color: '#6c7789' }}>{label}</div>
+        <div style={{ fontSize: '3mm', lineHeight: 1.3, color: '#6c7789', marginBottom: '0.6mm' }}>{label}</div>
         <AutoScaleText
-          size={6}
+          size={5.6}
           maxLines={2}
+          lineHeight={1.25}
           className="font-display font-extrabold"
           style={{ color: BRAND_ORANGE }}
         >
@@ -768,25 +787,30 @@ export function CoverPage({ data }: { data: QuotationState }) {
       className="a4-page shadow-page"
     >
       {/* Top right decorative wave */}
-      <svg
-        className="absolute right-0 top-0"
-        width="420"
-        height="430"
-        viewBox="0 0 420 430"
-        fill="none"
+      <div
+        className="absolute right-0 top-0 pointer-events-none"
+        style={{ width: '420px', height: '430px' }}
         aria-hidden="true"
       >
-        <path
-          d="M160 0h260v430c-90-40-40-150-120-220C230 150 120 120 160 0Z"
-          fill={BRAND_NAVY}
-        />
-        <path
-          d="M120 0c-30 130 80 155 160 215 80 62 30 175 120 215"
-          stroke={BRAND_ORANGE}
-          strokeWidth="9"
+        <svg
+          width="420"
+          height="430"
+          viewBox="0 0 420 430"
           fill="none"
-        />
-      </svg>
+          style={{ width: '420px', height: '430px', display: 'block' }}
+        >
+          <path
+            d="M160 0h260v430c-90-40-40-150-120-220C230 150 120 120 160 0Z"
+            fill={BRAND_NAVY}
+          />
+          <path
+            d="M120 0c-30 130 80 155 160 215 80 62 30 175 120 215"
+            stroke={BRAND_ORANGE}
+            strokeWidth="9"
+            fill="none"
+          />
+        </svg>
+      </div>
 
       <DotGrid
         className="absolute right-[16mm] top-[10mm]"
@@ -949,19 +973,20 @@ export function CoverPage({ data }: { data: QuotationState }) {
           width: '120mm',
           backgroundColor: '#f4f6fa',
           borderRadius: '2.5mm',
-          padding: '3mm 5mm',
+          padding: '3.2mm 5mm',
           fontSize: '3.2mm',
+          lineHeight: 1.35,
           color: BRAND_NAVY,
         }}
       >
         <span
           {...proposalFocus}
-          style={{ maxWidth: '60mm', overflow: 'hidden' }}
+          style={{ maxWidth: '66mm', whiteSpace: 'nowrap' }}
         >
           <span style={{ color: '#7b8699' }}>Proposal No: </span>
           <strong>{data.client.proposalNumber || '—'}</strong>
         </span>
-        <span {...dateFocus}>
+        <span {...dateFocus} style={{ whiteSpace: 'nowrap' }}>
           <span style={{ color: '#7b8699' }}>Date: </span>
           <strong>{data.client.date || '—'}</strong>
         </span>
@@ -1134,7 +1159,8 @@ export function ServicePage({ product }: { product: ProductItem }) {
         style={{
           left: '20mm',
           right: '20mm',
-          top: '85mm',
+          top: '83mm',
+          height: '17mm',
         }}
       >
         <span
@@ -1155,6 +1181,7 @@ export function ServicePage({ product }: { product: ProductItem }) {
               width: '14mm',
               height: '0.8mm',
               backgroundColor: BRAND_ORANGE,
+              flexShrink: 0,
             }}
           />
           <span
@@ -1163,12 +1190,14 @@ export function ServicePage({ product }: { product: ProductItem }) {
               height: '2.6mm',
               borderRadius: 99,
               backgroundColor: BRAND_ORANGE,
+              flexShrink: 0,
             }}
           />
           <span className="min-w-0" style={{ maxWidth: '110mm' }}>
             <AutoScaleText
               size={5.8}
               maxLines={1}
+              lineHeight={1.25}
               align="center"
               className="font-display font-extrabold whitespace-nowrap"
               style={{ color: BRAND_ORANGE }}
@@ -1182,6 +1211,7 @@ export function ServicePage({ product }: { product: ProductItem }) {
               height: '2.6mm',
               borderRadius: 99,
               backgroundColor: BRAND_ORANGE,
+              flexShrink: 0,
             }}
           />
           <span
@@ -1189,6 +1219,7 @@ export function ServicePage({ product }: { product: ProductItem }) {
               width: '14mm',
               height: '0.8mm',
               backgroundColor: BRAND_ORANGE,
+              flexShrink: 0,
             }}
           />
         </div>
@@ -1452,7 +1483,7 @@ export function ContactPage({ data }: { data: QuotationState }) {
 
       <div
         {...managerFocus}
-        style={{ left: '26mm', right: '26mm', top: '62mm' }}
+        style={{ left: '26mm', right: '26mm', top: '58mm' }}
       >
         <span
           className="flex items-center justify-center rounded-full"
@@ -1470,12 +1501,13 @@ export function ContactPage({ data }: { data: QuotationState }) {
           style={{
             borderLeft: `0.5mm solid ${BRAND_ORANGE}`,
             paddingLeft: '5mm',
-            maxWidth: '120mm',
+            maxWidth: '124mm',
           }}
         >
           <AutoScaleText
             size={5.4}
             maxLines={2}
+            lineHeight={1.25}
             className="font-bold"
             style={{ color: BRAND_NAVY }}
           >
@@ -1484,6 +1516,7 @@ export function ContactPage({ data }: { data: QuotationState }) {
           <AutoScaleText
             size={3.8}
             maxLines={2}
+            lineHeight={1.28}
             style={{ color: '#3c4a63', marginTop: '1mm' }}
           >
             {data.manager.designation}
@@ -1506,6 +1539,7 @@ export function ContactPage({ data }: { data: QuotationState }) {
             <AutoScaleText
               size={3.7}
               maxLines={1}
+              lineHeight={1.28}
               style={{ color: BRAND_NAVY }}
             >
               {data.manager.mobile}
@@ -1529,6 +1563,7 @@ export function ContactPage({ data }: { data: QuotationState }) {
             <AutoScaleText
               size={3.7}
               maxLines={1}
+              lineHeight={1.28}
               style={{ color: '#1857c8' }}
             >
               {data.manager.email}
@@ -1539,7 +1574,7 @@ export function ContactPage({ data }: { data: QuotationState }) {
 
       <div
         className="absolute flex items-center gap-[5mm]"
-        style={{ left: '26mm', right: '22mm', top: '100mm' }}
+        style={{ left: '26mm', right: '22mm', top: '98mm' }}
       >
         <span
           className="flex items-center justify-center rounded-full"
@@ -1576,7 +1611,7 @@ export function ContactPage({ data }: { data: QuotationState }) {
         style={{
           left: '34mm',
           right: '26mm',
-          top: '118mm',
+          top: '116mm',
           border: '0.3mm solid #dfe4ee',
           borderRadius: '3mm',
           padding: '3mm 5mm',
@@ -1618,7 +1653,7 @@ export function ContactPage({ data }: { data: QuotationState }) {
 
       <div
         className="absolute flex items-center gap-[5mm]"
-        style={{ left: '26mm', right: '22mm', top: '184mm' }}
+        style={{ left: '26mm', right: '22mm', top: '165mm' }}
       >
         <span
           className="flex items-center justify-center rounded-full"
@@ -1654,8 +1689,10 @@ export function ContactPage({ data }: { data: QuotationState }) {
         className="absolute"
         style={{
           left: '42mm',
-          top: '198mm',
-          fontSize: '3.5mm',
+          right: '22mm',
+          top: '182mm',
+          fontSize: '3.4mm',
+          lineHeight: 1.4,
           color: '#33405a',
         }}
       >
@@ -1665,24 +1702,25 @@ export function ContactPage({ data }: { data: QuotationState }) {
           'Payment Terms is postpaid.',
           'All Payment In favor of Immense Smart Solutions.',
         ].map((t) => (
-          <li key={t} className="flex gap-[3mm]" style={{ marginBottom: '2.2mm' }}>
+          <li key={t} className="flex items-start gap-[3mm]" style={{ marginBottom: '2mm' }}>
             <span
               style={{
                 width: '2mm',
                 height: '2mm',
                 borderRadius: 99,
                 backgroundColor: BRAND_NAVY,
-                marginTop: '1.7mm',
+                marginTop: '1.6mm',
+                flexShrink: 0,
               }}
             />
-            {t}
+            <span>{t}</span>
           </li>
         ))}
       </ul>
 
       <div
         className="absolute inset-x-0 flex items-center justify-center gap-[4mm]"
-        style={{ top: '228mm' }}
+        style={{ top: '214mm' }}
       >
         <span
           style={{
@@ -1701,7 +1739,7 @@ export function ContactPage({ data }: { data: QuotationState }) {
         />
         <span
           className="font-display font-black"
-          style={{ color: BRAND_ORANGE, fontSize: '12mm' }}
+          style={{ color: BRAND_ORANGE, fontSize: '10.5mm', lineHeight: 1.1 }}
         >
           Thank You
         </span>
@@ -1725,17 +1763,20 @@ export function ContactPage({ data }: { data: QuotationState }) {
       <div
         className="absolute text-center"
         style={{
-          left: '24mm',
-          right: '24mm',
-          top: '242mm',
-          fontSize: '3.2mm',
+          left: '16mm',
+          right: '16mm',
+          top: '231mm',
+          fontSize: '3.05mm',
+          lineHeight: 1.45,
           color: '#33405a',
         }}
       >
-        24/7 Support Center: Call us on +91 8898648592 | +91 8097018757: Or Mail us on support@immenseair.in
+        <div>
+          24/7 Support Center: Call us on +91 8898648592 | +91 8097018757 | Or Mail us on support@immenseair.in
+        </div>
         <div
           className="font-semibold italic"
-          style={{ color: BRAND_NAVY, marginTop: '2.5mm' }}
+          style={{ color: BRAND_NAVY, marginTop: '2mm' }}
         >
           “Any Changes in rules and Regulations by Company, TRAI or Operator will be Applicable with effect from the date communicated”
         </div>
@@ -1746,10 +1787,10 @@ export function ContactPage({ data }: { data: QuotationState }) {
         style={{
           left: '20mm',
           right: '20mm',
-          top: '265.5mm',
+          top: '253mm',
           fontSize: '3mm',
           color: '#33405a',
-          lineHeight: 1.4,
+          lineHeight: 1.45,
         }}
       >
         <div>
@@ -2821,7 +2862,7 @@ export function QuotationModal({
                       document.body.appendChild(a);
                       a.click();
                       document.body.removeChild(a);
-                      URL.revokeObjectURL(url);
+                      setTimeout(() => URL.revokeObjectURL(url), 10000);
                       return;
                     } catch (canvasErr) {
                       console.warn('captureExactQuotationHtmlPdf failed, trying fallback vector PDF:', canvasErr);

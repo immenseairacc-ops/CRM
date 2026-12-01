@@ -1,7 +1,6 @@
 // Immense Air CRM Service Worker with Mobile Phone Push & Notification Support
-const CACHE_NAME = 'immense-crm-v2';
+const CACHE_NAME = 'immense-crm-v4';
 const STATIC_ASSETS = [
-  '/',
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png',
@@ -37,8 +36,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Skip caching for API and non-GET requests
-  if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) {
+  // Skip caching for API, Next.js build chunks, HTML page navigations, and non-GET requests
+  if (
+    event.request.method !== 'GET' ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/_next/') ||
+    event.request.mode === 'navigate'
+  ) {
     return;
   }
 
