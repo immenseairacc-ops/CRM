@@ -1004,16 +1004,35 @@ export default function CrmAppPage() {
                       ) : (
                         (db.notifications || []).slice(0, 15).map((n) => {
                           const isUnread = !(n.readBy || []).includes(currentUser.id);
+                          const resolvedTab: NavTab | undefined =
+                            (n.linkTab as NavTab | undefined) ||
+                            (n.type === 'ONBOARDING'
+                              ? 'onboarding'
+                              : n.type === 'BILLING'
+                              ? role === 'SUPPORT'
+                                ? 'recharges'
+                                : 'billing'
+                              : n.type === 'RECHARGE'
+                              ? 'recharges'
+                              : n.type === 'SUPPORT_TICKET'
+                              ? 'tickets'
+                              : n.type === 'MEET'
+                              ? 'meets'
+                              : n.type === 'REMINDER'
+                              ? 'reminders'
+                              : n.type === 'LEAD'
+                              ? 'leads'
+                              : undefined);
                           return (
                             <div
                               key={n.id}
                               onClick={() => {
-                                if (n.linkTab) {
-                                  handleTabChange(n.linkTab as NavTab);
+                                if (resolvedTab) {
+                                  handleTabChange(resolvedTab);
                                   setNotifOpen(false);
                                 }
                               }}
-                              className={`p-3.5 text-xs transition ${n.linkTab ? 'cursor-pointer hover:bg-slate-50' : ''} ${
+                              className={`p-3.5 text-xs transition ${resolvedTab ? 'cursor-pointer hover:bg-slate-50' : ''} ${
                                 isUnread ? 'bg-indigo-50/40' : 'bg-white'
                               }`}
                             >

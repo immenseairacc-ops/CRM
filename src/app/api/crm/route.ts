@@ -1356,11 +1356,12 @@ export async function POST(req: NextRequest) {
         });
 
         pushNotification(db.notifications, {
-          targetRoles: ['ADMIN', 'ACCOUNT_MANAGER'],
+          targetRoles: ['ADMIN', 'ACCOUNT_MANAGER', 'BILLING'],
           title: `New Onboarding Submitted: ${companyName}`,
-          message: `${actor.name} submitted onboarding for ${username} (₹${totalDealAmount.toLocaleString('en-IN')}, ${billingType}).`,
+          message: `${actor.name} submitted onboarding for @${username} (₹${totalDealAmount.toLocaleString('en-IN')}, ${billingType}${taxType === 'GST' && gstNumber ? `, GST: ${gstNumber}` : ''}).`,
           type: 'ONBOARDING',
           relatedId: onboardingId,
+          linkTab: 'onboarding',
         });
         logActivity(
           db,
@@ -1406,6 +1407,15 @@ export async function POST(req: NextRequest) {
           message: `${actor.name} approved onboarding for ${onb.username}. Sent to Support for account creation.`,
           type: 'ONBOARDING',
           relatedId: onb.id,
+          linkTab: 'onboarding',
+        });
+        pushNotification(db.notifications, {
+          targetRoles: ['BILLING', 'ADMIN', 'ACCOUNT_MANAGER'],
+          title: `Onboarding Approved: ${onb.companyName} (@${onb.username})`,
+          message: `${actor.name} approved ${onb.agentName}'s onboarding for ${onb.billingEntity || onb.companyName} (₹${(onb.totalDealAmount || 0).toLocaleString('en-IN')}, ${onb.billingType}).`,
+          type: 'ONBOARDING',
+          relatedId: onb.id,
+          linkTab: 'onboarding',
         });
         logActivity(
           db,
@@ -1594,11 +1604,12 @@ export async function POST(req: NextRequest) {
         }
 
         pushNotification(db.notifications, {
-          targetRoles: ['ADMIN', 'ACCOUNT_MANAGER', 'AGENT'],
+          targetRoles: ['ADMIN', 'ACCOUNT_MANAGER', 'AGENT', 'BILLING'],
           title: `${serviceName} Ready: ${onb.companyName}`,
           message: `Support (${actor.name}) configured ${serviceName} login for @${username}. Credentials saved & dispatched to Agent ${onb.agentName}.`,
           type: 'ONBOARDING',
           relatedId: onb.id,
+          linkTab: 'onboarding',
         });
         break;
       }
@@ -1744,11 +1755,12 @@ export async function POST(req: NextRequest) {
         }
 
         pushNotification(db.notifications, {
-          targetRoles: ['ADMIN', 'ACCOUNT_MANAGER', 'AGENT'],
+          targetRoles: ['ADMIN', 'ACCOUNT_MANAGER', 'AGENT', 'BILLING'],
           title: `Account Created: ${onb.username}`,
-          message: `Support (${actor.name}) created account ${onb.username} (URL: ${panelUrl}). Login credentials sent to Agent ${onb.agentName} (Loop: Account Manager & Admin).`,
+          message: `Support (${actor.name}) created account ${onb.username} (URL: ${panelUrl}). Login credentials sent to Agent ${onb.agentName} (Loop: Account Manager, Billing & Admin).`,
           type: 'ONBOARDING',
           relatedId: onb.id,
+          linkTab: 'onboarding',
         });
         break;
       }

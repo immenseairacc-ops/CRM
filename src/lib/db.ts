@@ -821,7 +821,7 @@ export function sanitizeForRole(
   };
 
   const belongsToMyTeam = (recordTeamId?: string | null, ownerUserId?: string | null) => {
-    if (role === 'ADMIN' || !userTeamId) return true;
+    if (role === 'ADMIN' || role === 'BILLING' || role === 'SUPPORT' || !userTeamId) return true;
     const recTeam = recordTeamId || (ownerUserId ? getUserTeam(ownerUserId) : 'team-a');
     return recTeam === userTeamId;
   };
@@ -843,7 +843,7 @@ export function sanitizeForRole(
       (n) =>
         n.targetRoles.includes(role) &&
         (!n.targetUserIds || !userId || n.targetUserIds.includes(userId)) &&
-        (role === 'ADMIN' || !userTeamId || !n.teamId || n.teamId === userTeamId)
+        (role === 'ADMIN' || role === 'BILLING' || role === 'SUPPORT' || !userTeamId || !n.teamId || n.teamId === userTeamId)
     );
 
   const filterChatMessages = (messages: ChatMessage[]) =>
