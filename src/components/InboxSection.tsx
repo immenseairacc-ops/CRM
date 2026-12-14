@@ -114,8 +114,9 @@ export function InboxSection({
   useEffect(() => {
     fetchInbox();
     const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       fetchInbox();
-    }, 15000);
+    }, 60000);
     return () => clearInterval(interval);
   }, [currentUser?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 

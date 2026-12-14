@@ -107,6 +107,7 @@ export default function CrmAppPage() {
   const [phoneNotifStatus, setPhoneNotifStatus] = useState<NotificationPermission | 'unsupported'>('default');
   const [phoneBannerDismissed, setPhoneBannerDismissed] = useState<boolean>(false);
   const notifiedNotifsRef = useRef<Set<string>>(new Set());
+  const lastUpdatedAtRef = useRef<string>('');
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -206,17 +207,27 @@ export default function CrmAppPage() {
   );
 
   const fetchState = useCallback(
-    async (userObj?: User) => {
+    async (userObj?: User, isBackgroundPoll = false) => {
       try {
         const u = userObj || currentUser;
         const roleParam = u?.role || 'ADMIN';
         const userParam = u?.id || activeUserId;
+        const sinceQuery =
+          isBackgroundPoll && lastUpdatedAtRef.current
+            ? `&since=${encodeURIComponent(lastUpdatedAtRef.current)}`
+            : '';
         const res = await fetch(
-          `/api/crm?role=${encodeURIComponent(roleParam)}&userId=${encodeURIComponent(userParam)}`,
+          `/api/crm?role=${encodeURIComponent(roleParam)}&userId=${encodeURIComponent(userParam)}${sinceQuery}`,
           { cache: 'no-store' }
         );
         const json = await res.json();
         if (json.ok) {
+          if (json.updatedAt) {
+            lastUpdatedAtRef.current = json.updatedAt;
+          }
+          if (json.unchanged) {
+            return;
+          }
           if (json.buildVersion && typeof window !== 'undefined') {
             sessionStorage.setItem('crm_build_version', json.buildVersion);
           }
@@ -348,6 +359,9 @@ export default function CrmAppPage() {
         showToast('error', json.error || 'Action failed');
         return false;
       }
+      if (json.updatedAt) {
+        lastUpdatedAtRef.current = json.updatedAt;
+      }
       setDb(json.data);
       if (action !== 'MARK_REMINDER_NOTIFIED' && action !== 'MARK_NOTIFICATIONS_READ') {
         showToast('success', 'Updated successfully');
@@ -361,13 +375,26 @@ export default function CrmAppPage() {
     }
   };
 
-  // Continuous background polling so phone gets leads & alerts even when in pocket/background
+  // Smart visibility-aware delta polling (65-byte timestamp check when idle, skips hidden/unauthenticated tabs to protect Vercel Hobby quota)
   useEffect(() => {
+    if (!isAuthenticated) return;
     const timer = setInterval(() => {
-      fetchState();
-    }, 15000);
-    return () => clearInterval(timer);
-  }, [fetchState]);
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetchState(undefined, true);
+    }, 45000);
+
+    const onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        fetchState(undefined, true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [fetchState, isAuthenticated]);
 
   // Check initial notification permission on mount
   useEffect(() => {

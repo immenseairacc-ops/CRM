@@ -13,7 +13,12 @@ import {
   User,
 } from '@/types/crm';
 
-const DATA_DIR = path.join(process.cwd(), 'data');
+import os from 'os';
+
+const BUNDLED_DATA_DIR = path.join(process.cwd(), 'data');
+const BUNDLED_DB_PATH = path.join(BUNDLED_DATA_DIR, 'crm-db.json');
+const IS_SERVERLESS_READONLY = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DATA_DIR = IS_SERVERLESS_READONLY ? path.join(os.tmpdir(), 'crm-data') : BUNDLED_DATA_DIR;
 const DB_PATH = path.join(DATA_DIR, 'crm-db.json');
 
 const SAMPLE_SCREENSHOT_SVG =
@@ -674,17 +679,41 @@ export function createSeedDatabase(): CrmDatabase {
 // In-memory cache to avoid redundant 2.6MB disk reads & JSON.parse on every poll!
 let cachedDb: CrmDatabase | null = null;
 let cachedMtimeMs = 0;
+let cachedUpdatedAt = '';
+
+export function getLastKnownUpdatedAt(): string {
+  return cachedUpdatedAt;
+}
 
 export function readDatabase(): CrmDatabase {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(DB_PATH)) {
-    const seed = createSeedDatabase();
-    fs.writeFileSync(DB_PATH, JSON.stringify(seed, null, 2), 'utf-8');
-    cachedDb = seed;
-    cachedMtimeMs = fs.statSync(DB_PATH).mtimeMs;
-    return seed;
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    if (!fs.existsSync(DB_PATH)) {
+      if (IS_SERVERLESS_READONLY && fs.existsSync(BUNDLED_DB_PATH)) {
+        fs.copyFileSync(BUNDLED_DB_PATH, DB_PATH);
+      } else {
+        const seed = createSeedDatabase();
+        fs.writeFileSync(DB_PATH, JSON.stringify(seed, null, 2), 'utf-8');
+        cachedDb = seed;
+        cachedMtimeMs = fs.statSync(DB_PATH).mtimeMs;
+        cachedUpdatedAt = new Date(cachedMtimeMs).toISOString();
+        return seed;
+      }
+    }
+  } catch (fsErr) {
+    console.warn('Filesystem init warning (falling back to bundled/in-memory DB):', fsErr);
+    if (cachedDb) return cachedDb;
+    if (fs.existsSync(BUNDLED_DB_PATH)) {
+      const rawBundled = fs.readFileSync(BUNDLED_DB_PATH, 'utf-8');
+      cachedDb = JSON.parse(rawBundled) as CrmDatabase;
+      cachedUpdatedAt = new Date().toISOString();
+      return cachedDb;
+    }
+    cachedDb = createSeedDatabase();
+    cachedUpdatedAt = new Date().toISOString();
+    return cachedDb;
   }
   const stat = fs.statSync(DB_PATH);
   if (cachedDb && stat.mtimeMs === cachedMtimeMs) {
@@ -717,18 +746,22 @@ export function readDatabase(): CrmDatabase {
   }
   cachedDb = parsed;
   cachedMtimeMs = stat.mtimeMs;
+  cachedUpdatedAt = new Date(stat.mtimeMs).toISOString();
   return cachedDb;
 }
 
 export function writeDatabase(db: CrmDatabase): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
   cachedDb = db;
-  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), 'utf-8');
+  cachedUpdatedAt = new Date().toISOString();
   try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), 'utf-8');
     cachedMtimeMs = fs.statSync(DB_PATH).mtimeMs;
-  } catch {
+    cachedUpdatedAt = new Date(cachedMtimeMs).toISOString();
+  } catch (err) {
+    console.warn('Local writeDatabase fallback kept in-memory only:', err);
     cachedMtimeMs = Date.now();
   }
 }
@@ -746,25 +779,61 @@ const LEGACY_SEED_USER_IDS = new Set([
   'usr-billing-1',
 ]);
 
-export async function readDatabaseAsync(): Promise<CrmDatabase> {
+export async function readDatabaseTimestampAsync(): Promise<string | null> {
   if (SUPABASE_URL && SUPABASE_KEY) {
     try {
       const res = await fetch(
-        `${SUPABASE_URL}/rest/v1/crm_state?id=eq.main&select=data`,
+        `${SUPABASE_URL}/rest/v1/crm_state?id=eq.main&select=updated_at`,
         {
           headers: {
             apikey: SUPABASE_KEY,
             Authorization: `Bearer ${SUPABASE_KEY}`,
           },
           cache: 'no-store',
+          signal: AbortSignal.timeout(4000),
         }
       );
       if (res.ok) {
-        const rows = (await res.json()) as Array<{ data: CrmDatabase }>;
+        const rows = (await res.json()) as Array<{ updated_at?: string }>;
+        if (rows.length > 0 && rows[0].updated_at) {
+          return rows[0].updated_at;
+        }
+      }
+    } catch {
+      // fall back to local timestamp
+    }
+  }
+  try {
+    if (fs.existsSync(DB_PATH)) {
+      return new Date(fs.statSync(DB_PATH).mtimeMs).toISOString();
+    }
+  } catch {
+    // ignore
+  }
+  return cachedUpdatedAt || null;
+}
+
+export async function readDatabaseAsync(): Promise<CrmDatabase> {
+  if (SUPABASE_URL && SUPABASE_KEY) {
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/crm_state?id=eq.main&select=data,updated_at`,
+        {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+          },
+          cache: 'no-store',
+          signal: AbortSignal.timeout(6000),
+        }
+      );
+      if (res.ok) {
+        const rows = (await res.json()) as Array<{ data: CrmDatabase; updated_at?: string }>;
         if (rows.length > 0 && rows[0].data) {
           const data = rows[0].data;
           data.users = (data.users || []).filter((u) => !LEGACY_SEED_USER_IDS.has(u.id));
           cachedDb = data;
+          cachedUpdatedAt = rows[0].updated_at || new Date().toISOString();
           return data;
         }
         // Seed initial database into Supabase if table is empty
@@ -782,10 +851,12 @@ export async function readDatabaseAsync(): Promise<CrmDatabase> {
 }
 
 export async function writeDatabaseAsync(db: CrmDatabase): Promise<void> {
+  const nowIso = new Date().toISOString();
   cachedDb = db;
+  cachedUpdatedAt = nowIso;
   if (SUPABASE_URL && SUPABASE_KEY) {
     try {
-      await fetch(`${SUPABASE_URL}/rest/v1/crm_state`, {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/crm_state`, {
         method: 'POST',
         headers: {
           apikey: SUPABASE_KEY,
@@ -796,10 +867,11 @@ export async function writeDatabaseAsync(db: CrmDatabase): Promise<void> {
         body: JSON.stringify({
           id: 'main',
           data: db,
-          updated_at: new Date().toISOString(),
+          updated_at: nowIso,
         }),
+        signal: AbortSignal.timeout(8000),
       });
-      return;
+      if (res.ok) return;
     } catch (err) {
       console.error('Supabase write fallback to local:', err);
     }

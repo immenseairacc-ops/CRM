@@ -2,7 +2,9 @@ import { getEmailTransporter } from '@/lib/mailer';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   createSeedDatabase,
+  getLastKnownUpdatedAt,
   readDatabaseAsync,
+  readDatabaseTimestampAsync,
   sanitizeForRole,
   writeDatabaseAsync,
 } from '@/lib/db';
@@ -71,6 +73,25 @@ function logActivity(
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
+
+    // Lightweight keep-alive ping (also prevents Supabase Free Tier 7-day inactivity pause)
+    if (searchParams.get('ping') === '1') {
+      const ts = await readDatabaseTimestampAsync();
+      return NextResponse.json({ ok: true, ping: true, updatedAt: ts });
+    }
+
+    const since = searchParams.get('since') || '';
+    if (since) {
+      const latestTs = await readDatabaseTimestampAsync();
+      if (latestTs && latestTs === since) {
+        return NextResponse.json({
+          ok: true,
+          unchanged: true,
+          updatedAt: latestTs,
+        });
+      }
+    }
+
     const roleParam = (searchParams.get('role') || 'ADMIN').toUpperCase() as Role;
     const role: Role = VALID_ROLES.includes(roleParam) ? roleParam : 'ADMIN';
     const userId = searchParams.get('userId') || undefined;
@@ -80,7 +101,8 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       ok: true,
-      buildVersion: '2026-11-27-v6',
+      buildVersion: '2026-12-14-v7',
+      updatedAt: getLastKnownUpdatedAt() || new Date().toISOString(),
       data: sanitized,
     });
   } catch (error) {
@@ -3209,6 +3231,7 @@ export async function POST(req: NextRequest) {
     await writeDatabaseAsync(db);
     return NextResponse.json({
       ok: true,
+      updatedAt: getLastKnownUpdatedAt(),
       data: sanitizeForRole(db, actorRole, actor.id),
     });
   } catch (error) {
