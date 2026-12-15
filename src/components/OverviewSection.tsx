@@ -24,6 +24,7 @@ import { formatINR, getPaymentBreakdown, ROLE_META, StatusBadge } from './ui';
 import { AgentAnalyticsSection } from './AgentAnalyticsSection';
 import { AdminLatencyRadarSection } from './AdminLatencyRadarSection';
 import { EodReportModal } from './EodReportModal';
+import { LiveRequestsBoard } from './LiveRequestsBoard';
 
 export type NavTab =
   | 'overview'
@@ -1504,6 +1505,14 @@ export function OverviewSection({
           </div>
         </div>
       </div>
+
+      {/* Live Cross-Department Incoming Requests & Pending Action Desk (Always Visible so Zero Work Is Missed) */}
+      <LiveRequestsBoard
+        db={db}
+        currentUser={currentUser}
+        onNavigate={onNavigate}
+        onAction={onAction}
+      />
 
       {/* Overview Dashboard Segmented Sub-Tabs Strip (Clean, Focused, Non-Messy Mobile & Desktop UX) */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full no-scrollbar">

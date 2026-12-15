@@ -40,6 +40,7 @@ import {
   sendPhoneNotification,
 } from '@/lib/phoneNotifications';
 import { NavTab, OverviewSection } from '@/components/OverviewSection';
+import { countActionableRequestsForUser } from '@/components/LiveRequestsBoard';
 import { LeadsSection } from '@/components/LeadsSection';
 import { InboxSection } from '@/components/InboxSection';
 import { RemindersSection } from '@/components/RemindersSection';
@@ -280,12 +281,7 @@ export default function CrmAppPage() {
     setDb(loggedInDb);
     setIsAuthenticated(true);
     setLoading(false);
-    const defaultTab: NavTab =
-      user.role === 'SUPPORT'
-        ? 'onboarding'
-        : user.role === 'BILLING'
-        ? 'billing'
-        : 'overview';
+    const defaultTab: NavTab = 'overview';
     setActiveTab(defaultTab);
     if (typeof window !== 'undefined') {
       localStorage.setItem('crm_active_tab', defaultTab);
@@ -316,18 +312,13 @@ export default function CrmAppPage() {
     setNotifOpen(false);
     setDueAlertLead(null);
 
-    let nextTab = activeTab;
-    if (user.role === 'SUPPORT' && (activeTab === 'leads' || activeTab === 'billing' || activeTab === 'reminders')) {
-      nextTab = 'onboarding';
-      setActiveTab('onboarding');
-    } else if (user.role === 'BILLING' && activeTab !== 'overview' && activeTab !== 'billing') {
-      nextTab = 'billing';
-      setActiveTab('billing');
-    }
+    let nextTab: NavTab = 'overview';
+    setActiveTab('overview');
     if (typeof window !== 'undefined') {
       localStorage.setItem('crm_active_tab', nextTab);
     }
 
+    lastUpdatedAtRef.current = '';
     await fetchState(user);
     showToast('success', `Switched workspace to ${user.name} (${ROLE_META[user.role].label})`);
   };
@@ -575,6 +566,8 @@ export default function CrmAppPage() {
       (!m.channelId ? m.receiverId === currentUser.id : true)
   ).length;
 
+  const liveActionableCount = countActionableRequestsForUser(db, currentUser);
+
   const allNavItems: Array<{
     id: NavTab;
     label: string;
@@ -588,6 +581,7 @@ export default function CrmAppPage() {
       label: 'Dashboard Overview',
       shortLabel: 'Overview',
       icon: LayoutDashboard,
+      badge: liveActionableCount > 0 ? liveActionableCount : undefined,
       visible: true,
     },
     {
@@ -733,11 +727,11 @@ export default function CrmAppPage() {
   const primaryMobileNavItems = (() => {
     let preferredIds: NavTab[] = [];
     if (role === 'AGENT') {
-      preferredIds = ['leads', 'overview', 'chat', 'quotations'];
+      preferredIds = ['overview', 'leads', 'chat', 'quotations'];
     } else if (role === 'SUPPORT') {
-      preferredIds = ['tickets', 'meets', 'chat', 'errors'];
+      preferredIds = ['overview', 'onboarding', 'recharges', 'tickets'];
     } else if (role === 'BILLING') {
-      preferredIds = ['billing', 'recharges', 'chat', 'reminders'];
+      preferredIds = ['overview', 'billing', 'recharges', 'onboarding'];
     } else {
       // ADMIN / ACCOUNT_MANAGER
       preferredIds = ['overview', 'leads', 'sales', 'chat'];
