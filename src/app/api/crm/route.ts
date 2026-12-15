@@ -70,6 +70,204 @@ function logActivity(
   }
 }
 
+// ============================================================
+// AUTOPILOT ENGINE: auto-reminds owners of delayed / due work
+// (deduped: each item nudged at most once per IST day)
+// ============================================================
+function istDay(d: Date = new Date()): string {
+  return new Date(d.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function runAutopilotSweep(db: CrmDatabase): number {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const meta = db as any;
+  const today = istDay();
+  if (!meta.autopilotSent || meta.autopilotSentDay !== today) {
+    meta.autopilotSent = {};
+    meta.autopilotSentDay = today;
+  }
+  const sent: Record<string, boolean> = meta.autopilotSent;
+  const now = Date.now();
+  const ageMin = (iso?: string) => (iso ? (now - new Date(iso).getTime()) / 60000 : 0);
+  let count = 0;
+  const nudge = (
+    key: string,
+    item: Omit<NotificationItem, 'id' | 'createdAt' | 'readBy'>
+  ) => {
+    if (sent[key]) return;
+    sent[key] = true;
+    pushNotification(db.notifications, { ...item, title: `⏰ Autopilot: ${item.title}` });
+    count++;
+  };
+
+  // 1. Callbacks due today / overdue
+  for (const l of db.leads || []) {
+    if (l.reminder && !l.reminder.completed && l.reminder.datetime) {
+      if (new Date(l.reminder.datetime).getTime() <= now) {
+        const forSupport = l.reminder.targetRole === 'SUPPORT' || l.reminder.reminderType === 'SUPPORT_CALL';
+        nudge(`rem-${l.id}-${l.reminder.datetime}`, {
+          targetRoles: forSupport ? ['SUPPORT', 'ACCOUNT_MANAGER'] : ['AGENT', 'ACCOUNT_MANAGER'],
+          targetUserIds: !forSupport && l.assignedToAgentId ? [l.assignedToAgentId] : undefined,
+          title: `Call Due — ${l.companyName}`,
+          message: `${l.clientName} (${l.phone || 'no phone'}): ${l.reminder.note}`,
+          type: 'REMINDER',
+          relatedId: l.id,
+          linkTab: 'reminders',
+        });
+      }
+    }
+    // Assigned NEW lead not called for 2h+
+    if (
+      l.status === 'NEW' &&
+      l.assignedToAgentId &&
+      !(l.callLogs || []).some((c) => c.type === 'CALL') &&
+      ageMin(l.updatedAt || l.createdAt) > 120
+    ) {
+      nudge(`newlead-${l.id}`, {
+        targetRoles: ['AGENT'],
+        targetUserIds: [l.assignedToAgentId],
+        title: `Lead Not Called Yet — ${l.companyName}`,
+        message: `Assigned lead ${l.clientName} is waiting for first call.`,
+        type: 'LEAD',
+        relatedId: l.id,
+        linkTab: 'leads',
+      });
+    }
+  }
+  const unassigned = (db.leads || []).filter((l) => !l.assignedToAgentId).length;
+  if (unassigned > 0) {
+    nudge(`unassigned-${unassigned}`, {
+      targetRoles: ['ADMIN', 'ACCOUNT_MANAGER'],
+      title: `${unassigned} Lead(s) Not Distributed`,
+      message: 'Please assign new leads to agents so no lead is missed.',
+      type: 'LEAD',
+      linkTab: 'leads',
+    });
+  }
+
+  // 2. Meets: pending approval > 1h, today's meets
+  for (const m of db.meetRequests || []) {
+    if (m.status === 'PENDING_APPROVAL' && ageMin(m.createdAt) > 60) {
+      nudge(`meetpend-${m.id}`, {
+        targetRoles: ['SUPPORT', 'ACCOUNT_MANAGER', 'ADMIN'],
+        title: `Meet Approval Delayed — ${m.companyName}`,
+        message: `${m.agentName}'s demo on ${m.scheduledDate} ${m.scheduledTime} awaits approval.`,
+        type: 'MEET',
+        relatedId: m.id,
+        linkTab: 'meets',
+      });
+    }
+    if (m.status === 'APPROVED' && m.scheduledDate === today) {
+      nudge(`meettoday-${m.id}`, {
+        targetRoles: ['SUPPORT', 'AGENT'],
+        targetUserIds: undefined,
+        title: `Today's Meet ${m.scheduledTime} — ${m.companyName}`,
+        message: `${m.platform} with ${m.clientName} (Agent: ${m.agentName}).`,
+        type: 'MEET',
+        relatedId: m.id,
+        linkTab: 'meets',
+      });
+    }
+  }
+
+  // 3. Onboarding delays
+  for (const o of db.onboardingRequests || []) {
+    if (o.status === 'PENDING_APPROVAL' && ageMin(o.createdAt) > 90) {
+      nudge(`onbpend-${o.id}`, {
+        targetRoles: ['ADMIN', 'ACCOUNT_MANAGER', 'BILLING'],
+        title: `Onboarding Approval Delayed — ${o.companyName}`,
+        message: `@${o.username} submitted by ${o.agentName} is waiting for approval.`,
+        type: 'ONBOARDING',
+        relatedId: o.id,
+        linkTab: 'onboarding',
+      });
+    }
+    if (o.status === 'APPROVED_FOR_SUPPORT' && ageMin(o.approvedAt || o.updatedAt) > 90) {
+      nudge(`onbsup-${o.id}`, {
+        targetRoles: ['SUPPORT', 'ADMIN'],
+        title: `Account Creation Delayed — @${o.username}`,
+        message: `Please create portal login for ${o.companyName}.`,
+        type: 'ONBOARDING',
+        relatedId: o.id,
+        linkTab: 'onboarding',
+      });
+    }
+  }
+
+  // 4. Bills to raise, top-ups, payment follow-ups
+  for (const r of db.rechargeRequests || []) {
+    if (r.status === 'PENDING_APPROVAL' && r.paymentMode !== 'DEMO' && ageMin(r.createdAt) > 90) {
+      nudge(`billpend-${r.id}`, {
+        targetRoles: ['BILLING', 'ADMIN'],
+        title: `Tally Bill Pending — @${r.username}`,
+        message: `${r.agentName}'s recharge (₹${(r.amount || 0).toLocaleString('en-IN')}) needs a bill.`,
+        type: 'BILLING',
+        relatedId: r.id,
+        linkTab: 'billing',
+      });
+    }
+    if (r.status === 'APPROVED_FOR_SUPPORT' && ageMin(r.approvedAt || r.updatedAt) > 60) {
+      nudge(`suprec-${r.id}`, {
+        targetRoles: ['SUPPORT', 'ADMIN'],
+        title: `${r.isExternalCampaign ? 'Campaign' : 'Top-Up'} Delayed — @${r.username}`,
+        message: `${r.service} for ${r.companyName} is waiting for Support execution.`,
+        type: 'RECHARGE',
+        relatedId: r.id,
+        linkTab: 'recharges',
+      });
+    }
+    if (
+      (r.status === 'RECHARGE_COMPLETED' || (r.isExternalCampaign && r.supportCompletedAt)) &&
+      !r.billingInvoiceNumber &&
+      r.paymentMode !== 'DEMO'
+    ) {
+      nudge(`billafter-${r.id}`, {
+        targetRoles: ['BILLING', 'ADMIN'],
+        title: `Invoice Missing — @${r.username}`,
+        message: `Service delivered for ${r.companyName} but Tally Bill not raised.`,
+        type: 'BILLING',
+        relatedId: r.id,
+        linkTab: 'billing',
+      });
+    }
+    if (r.billingInvoiceNumber && r.paymentMode !== 'DEMO') {
+      const total = Number(r.amount || 0);
+      const paid = r.paidAmount !== undefined ? Number(r.paidAmount) : r.billingPaymentStatus === 'PAID' ? total : 0;
+      const balance = r.balanceAmount !== undefined ? Number(r.balanceAmount) : Math.max(0, total - paid);
+      const rem = r.paymentCallbackReminder;
+      const futureRem = rem && !rem.completed && istDay(new Date(rem.datetime)) > today;
+      if (balance > 0 && !futureRem) {
+        nudge(`pay-${r.id}`, {
+          targetRoles: ['BILLING', 'ACCOUNT_MANAGER', 'AGENT'],
+          targetUserIds: undefined,
+          title: `Payment Follow-Up — ${r.companyName}`,
+          message: `Bill #${r.billingInvoiceNumber}: ₹${balance.toLocaleString('en-IN')} due (Agent: ${r.agentName}).`,
+          type: 'BILLING',
+          relatedId: r.id,
+          linkTab: 'billing',
+        });
+      }
+    }
+  }
+
+  // 5. Tickets idle 3h+
+  for (const t of db.supportTickets || []) {
+    if (t.status !== 'RESOLVED' && t.status !== 'CLOSED' && ageMin(t.updatedAt) > 180) {
+      nudge(`tkt-${t.id}`, {
+        targetRoles: [t.targetRole || 'SUPPORT', 'ADMIN'],
+        title: `Ticket Waiting — ${t.subject}`,
+        message: `@${t.username} ticket from ${t.fromUserName} has no update for 3h+.`,
+        type: 'SUPPORT_TICKET',
+        relatedId: t.id,
+        linkTab: 'tickets',
+      });
+    }
+  }
+
+  meta.lastAutopilotAt = new Date().toISOString();
+  return count;
+}
+
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
@@ -78,6 +276,14 @@ export async function GET(req: NextRequest) {
     if (searchParams.get('ping') === '1') {
       const ts = await readDatabaseTimestampAsync();
       return NextResponse.json({ ok: true, ping: true, updatedAt: ts });
+    }
+
+    // Scheduled Autopilot sweep (cron) — auto-reminds everyone about due/delayed work
+    if (searchParams.get('autopilot') === '1') {
+      const apDb = await readDatabaseAsync();
+      const sentCount = runAutopilotSweep(apDb);
+      if (sentCount > 0) await writeDatabaseAsync(apDb);
+      return NextResponse.json({ ok: true, autopilot: true, reminders: sentCount });
     }
 
     const since = searchParams.get('since') || '';
@@ -97,11 +303,21 @@ export async function GET(req: NextRequest) {
     const userId = searchParams.get('userId') || undefined;
 
     const db = await readDatabaseAsync();
+
+    // Self-running Autopilot: sweep at most every 20 minutes whenever anyone is online
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const lastAp = (db as any).lastAutopilotAt as string | undefined;
+    if (!lastAp || Date.now() - new Date(lastAp).getTime() > 20 * 60000) {
+      const sentCount = runAutopilotSweep(db);
+      await writeDatabaseAsync(db);
+      if (sentCount > 0) console.log(`[Autopilot] ${sentCount} reminder(s) dispatched`);
+    }
+
     const sanitized = sanitizeForRole(db, role, userId);
 
     return NextResponse.json({
       ok: true,
-      buildVersion: '2026-12-14-v7',
+      buildVersion: '2026-12-15-v8-autopilot',
       updatedAt: getLastKnownUpdatedAt() || new Date().toISOString(),
       data: sanitized,
     });
@@ -3218,6 +3434,22 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           ok: true,
           data: sanitizeForRole(fresh, actorRole, actor.id),
+        });
+      }
+
+      case 'TRIGGER_AUTOPILOT_NUDGE': {
+        if (actorRole !== 'ADMIN' && actorRole !== 'ACCOUNT_MANAGER') {
+          return NextResponse.json({ ok: false, error: 'Only Admin / AM can trigger.' }, { status: 403 });
+        }
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (db as any).autopilotSent = {};
+        const sentCount = runAutopilotSweep(db);
+        await writeDatabaseAsync(db);
+        return NextResponse.json({
+          ok: true,
+          message: `${sentCount} reminder(s) sent`,
+          updatedAt: getLastKnownUpdatedAt(),
+          data: sanitizeForRole(db, actorRole, actor.id),
         });
       }
 
