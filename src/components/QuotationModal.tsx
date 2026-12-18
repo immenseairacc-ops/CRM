@@ -2650,7 +2650,7 @@ export function QuotationModal({
       let pdfFilename: string | undefined = undefined;
       if (emailAttachPdf) {
         try {
-          const root = document.getElementById('print-root');
+          const root = scrollerRef.current || document.getElementById('print-root');
           if (root) {
             const { base64 } = await captureExactQuotationHtmlPdf(root);
             pdfBase64 = base64;
@@ -2851,7 +2851,7 @@ export function QuotationModal({
                 type="button"
                 onClick={async () => {
                   const filename = `Proposal_${(data.client.proposalNumber || 'Proposal').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
-                  const root = document.getElementById('print-root');
+                  const root = scrollerRef.current || document.getElementById('print-root');
                   if (root) {
                     try {
                       const { blob } = await captureExactQuotationHtmlPdf(root);

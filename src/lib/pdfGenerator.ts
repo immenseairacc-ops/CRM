@@ -32,12 +32,52 @@ export async function captureExactQuotationHtmlPdf(rootElement: HTMLElement): Pr
   document.head.appendChild(mainFixStyle);
 
   // Temporarily neutralize CSS zoom on .page-scaler, reset scroll offset, and ensure
-  // rootElement is unclipped at natural 1:1 A4 size (210mm x 297mm).
+  // rootElement and any hidden ancestor (e.g. responsive mobile editor tab `hidden lg:block`
+  // or step-wizard `hidden print:block`) are laid out at natural 1:1 A4 size (210mm x 297mm)
+  // so html2canvas NEVER receives 0x0 bounding rects in either the live or cloned DOM.
   const scaler = rootElement.querySelector('.page-scaler') as HTMLElement | null;
   const prevScalerZoom = scaler?.style.zoom ?? '';
   const prevScalerTransform = scaler?.style.transform ?? '';
   const prevScrollTop = rootElement.scrollTop;
   const prevScrollLeft = rootElement.scrollLeft;
+
+  const CAPTURE_ATTR = 'data-pdf-capture-active';
+  const HIDDEN_ANCESTOR_ATTR = 'data-pdf-capture-unhide';
+  rootElement.setAttribute(CAPTURE_ATTR, 'true');
+
+  // Walk ancestors up to document.body and mark any `display: none` wrapper
+  const hiddenAncestors: Array<{
+    el: HTMLElement;
+    display: string;
+    position: string;
+    left: string;
+    top: string;
+    width: string;
+    visibility: string;
+  }> = [];
+  let cursor: HTMLElement | null = rootElement.parentElement;
+  while (cursor && cursor !== document.body && cursor !== document.documentElement) {
+    if (getComputedStyle(cursor).display === 'none') {
+      hiddenAncestors.push({
+        el: cursor,
+        display: cursor.style.display,
+        position: cursor.style.position,
+        left: cursor.style.left,
+        top: cursor.style.top,
+        width: cursor.style.width,
+        visibility: cursor.style.visibility,
+      });
+      cursor.setAttribute(HIDDEN_ANCESTOR_ATTR, 'true');
+      cursor.style.display = 'block';
+      cursor.style.position = 'fixed';
+      cursor.style.left = '-10000px';
+      cursor.style.top = '0';
+      cursor.style.width = '210mm';
+      cursor.style.visibility = 'visible';
+    }
+    cursor = cursor.parentElement;
+  }
+
   const prevRootDisplay = rootElement.style.display;
   const prevRootPosition = rootElement.style.position;
   const prevRootLeft = rootElement.style.left;
@@ -46,15 +86,21 @@ export async function captureExactQuotationHtmlPdf(rootElement: HTMLElement): Pr
   const prevRootHeight = rootElement.style.height;
   const prevRootMaxHeight = rootElement.style.maxHeight;
   const prevRootOverflow = rootElement.style.overflow;
-  const wasHidden = getComputedStyle(rootElement).display === 'none';
+  const prevRootVisibility = rootElement.style.visibility;
+  const wasRootHidden = getComputedStyle(rootElement).display === 'none';
+
+  // Exact A4 pixel dimensions at 96 CSS DPI (210mm x 297mm = 793.7px x 1122.5px)
+  const A4_WIDTH_PX = Math.round((210 * 96) / 25.4);
+  const A4_HEIGHT_PX = Math.round((297 * 96) / 25.4);
 
   try {
-    if (wasHidden) {
+    if (wasRootHidden) {
       rootElement.style.display = 'block';
       rootElement.style.position = 'fixed';
       rootElement.style.left = '-10000px';
       rootElement.style.top = '0';
       rootElement.style.width = '210mm';
+      rootElement.style.visibility = 'visible';
     }
     rootElement.scrollTop = 0;
     rootElement.scrollLeft = 0;
@@ -81,11 +127,20 @@ export async function captureExactQuotationHtmlPdf(rootElement: HTMLElement): Pr
 
     for (let i = 0; i < targetPages.length; i++) {
       const pageEl = targetPages[i];
+      const measuredW = Math.round(pageEl.offsetWidth) || A4_WIDTH_PX;
+      const measuredH = Math.round(pageEl.offsetHeight) || A4_HEIGHT_PX;
+
       const canvas = await html2canvas(pageEl, {
         scale: 2,
         useCORS: true,
         logging: false,
         backgroundColor: '#ffffff',
+        width: measuredW,
+        height: measuredH,
+        windowWidth: Math.max(1280, measuredW + 96),
+        windowHeight: Math.max(1200, measuredH + 96),
+        scrollX: 0,
+        scrollY: 0,
         onclone: (clonedDoc) => {
           const cloneFixStyle = clonedDoc.createElement('style');
           cloneFixStyle.textContent = `
@@ -93,16 +148,38 @@ export async function captureExactQuotationHtmlPdf(rootElement: HTMLElement): Pr
             body > div > img[src^="data:image/gif;base64,"] {
               display: inline !important;
             }
-            #print-root {
+            [${HIDDEN_ANCESTOR_ATTR}="true"] {
+              display: block !important;
+              visibility: visible !important;
+              opacity: 1 !important;
+              width: 210mm !important;
+              height: auto !important;
+              max-height: none !important;
+              overflow: visible !important;
+            }
+            #print-root,
+            [${CAPTURE_ATTR}="true"] {
+              display: block !important;
+              visibility: visible !important;
+              opacity: 1 !important;
+              position: static !important;
+              left: 0 !important;
+              top: 0 !important;
+              width: 210mm !important;
               overflow: visible !important;
               height: auto !important;
               max-height: none !important;
             }
             .page-scaler {
+              display: flex !important;
+              flex-direction: column !important;
               zoom: 1 !important;
               transform: none !important;
             }
             .a4-page {
+              display: block !important;
+              width: 210mm !important;
+              height: 297mm !important;
               box-shadow: none !important;
               margin: 0 !important;
             }
@@ -111,7 +188,15 @@ export async function captureExactQuotationHtmlPdf(rootElement: HTMLElement): Pr
         },
       });
 
+      if (!canvas || canvas.width === 0 || canvas.height === 0) {
+        throw new Error(`Rendered PDF page ${i + 1} canvas has 0x0 dimensions`);
+      }
+
       const imgData = canvas.toDataURL('image/jpeg', 0.96);
+      if (!imgData || imgData === 'data:,' || imgData.length < 100) {
+        throw new Error(`Rendered PDF page ${i + 1} produced empty image data`);
+      }
+
       if (i > 0) {
         pdf.addPage();
       }
@@ -122,6 +207,7 @@ export async function captureExactQuotationHtmlPdf(rootElement: HTMLElement): Pr
     const blob = pdf.output('blob');
     return { blob, base64 };
   } finally {
+    rootElement.removeAttribute(CAPTURE_ATTR);
     if (mainFixStyle.parentNode) {
       mainFixStyle.parentNode.removeChild(mainFixStyle);
     }
@@ -129,12 +215,22 @@ export async function captureExactQuotationHtmlPdf(rootElement: HTMLElement): Pr
       scaler.style.zoom = prevScalerZoom;
       scaler.style.transform = prevScalerTransform;
     }
-    if (wasHidden) {
+    if (wasRootHidden) {
       rootElement.style.display = prevRootDisplay;
       rootElement.style.position = prevRootPosition;
       rootElement.style.left = prevRootLeft;
       rootElement.style.top = prevRootTop;
       rootElement.style.width = prevRootWidth;
+      rootElement.style.visibility = prevRootVisibility;
+    }
+    for (const item of hiddenAncestors) {
+      item.el.removeAttribute(HIDDEN_ANCESTOR_ATTR);
+      item.el.style.display = item.display;
+      item.el.style.position = item.position;
+      item.el.style.left = item.left;
+      item.el.style.top = item.top;
+      item.el.style.width = item.width;
+      item.el.style.visibility = item.visibility;
     }
     rootElement.style.height = prevRootHeight;
     rootElement.style.maxHeight = prevRootMaxHeight;

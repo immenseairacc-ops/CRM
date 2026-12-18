@@ -342,9 +342,11 @@ export function QuotationBuilder() {
     }));
   };
 
+  const hiddenPrintRootRef = useRef<HTMLDivElement>(null);
+
   const handleDownloadPdf = async () => {
     const filename = `Proposal_${(data.client.companyName || data.client.clientName || 'ImmenseAir').replace(/[^a-zA-Z0-9_-]/g, '_')}_${(data.client.proposalNumber || 'ISS').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
-    const root = document.getElementById('print-root');
+    const root = scrollerRef.current || hiddenPrintRootRef.current || document.getElementById('print-root');
     if (!root) {
       window.print();
       return;
@@ -1558,7 +1560,7 @@ export function QuotationBuilder() {
 
           {/* Hidden print root for wizardStep < 5 so window.print() still works */}
           {wizardStep < 5 && (
-            <div id="print-root" className="hidden print:block">
+            <div id="print-root" ref={hiddenPrintRootRef} className="hidden print:block">
               <PreviewFocusContext.Provider value={{ highlight, onSelect }}>
                 <QuotationDocument data={data} />
               </PreviewFocusContext.Provider>
@@ -2425,7 +2427,7 @@ export function QuotationBuilder() {
         </div>
 
         {/* -------- Right Column: Sticky live A4 preview -------- */}
-        <div className={`min-w-0 lg:sticky lg:top-[76px] ${mobileTab === "preview" ? "block" : "hidden lg:block"}`}>
+        <div className={`min-w-0 lg:sticky lg:top-[76px] ${mobileTab === "preview" ? "block" : "hidden lg:block print:block"}`}>
           <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-navy">Live A4 Preview ({pages.length} Pages)</h2>
             <div className="flex items-center gap-1.5">
